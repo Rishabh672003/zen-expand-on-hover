@@ -103,7 +103,7 @@
   }
   /* 6px from the card edge plus the section padding the rows no longer have. */
   --eoh-tab-inset: calc(6px + var(--zen-toolbox-padding, 5px));
-  --eoh-tab-radius: 6px;
+  --eoh-tab-radius: var(--zen-native-inner-radius, 6px); /* same curve as the card */
 
   /* Resizing a temporary overlay would save a new sidebar width, so hide the splitter. */
   & #zen-sidebar-splitter {
@@ -392,17 +392,23 @@
  * the painted tile (48x36 -> 42x32: 9px from the strip edges, 4px between stacked tiles)
  * with a clip, so the tab's size and the icon position stay exactly as Zen lays them out. */
 :root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background {
-  clip-path: inset(2px 3px round 6px) !important;
+  clip-path: inset(2px 3px round var(--zen-native-inner-radius, 6px)) !important;
+}
+
+/* Gap above the essentials so their tile doesn't touch the top of the card. Applied collapsed
+ * and expanded alike, so nothing moves vertically when the overlay opens. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox #zen-essentials {
+  margin-top: 4px !important;
 }
 
 /* Same corner rounding for tab highlights and essentials whether the sidebar is collapsed or
- * hover-expanded (Zen: 14px collapsed; the overlay uses the slighter 6px). */
+ * hover-expanded (Zen: 14px collapsed). Both use the card's own corner radius, so every rounded edge matches. */
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background {
-  border-radius: 6px !important;
+  border-radius: var(--zen-native-inner-radius, 6px) !important;
 }
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background::before,
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background::after {
-  border-radius: 6px !important;
+  border-radius: var(--zen-native-inner-radius, 6px) !important;
 }
 
 /* Zen bug: toasts ("Copied current URL!" etc.) live inside the web-content area, which is
