@@ -394,6 +394,37 @@
     }
   }
 
+  // Zen's renamer (folder names, tab titles, the space name) refuses to start unless the
+  // "sidebar expanded" *pref* is on, which it isn't while the overlay only looks expanded.
+  // While the overlay is open, let that one check pass for the duration of the call. (Not by
+  // flipping the pref: that would make Zen really expand and re-lay-out the window.)
+  function allowRenamingInOverlay() {
+    const renamer = window.gZenTabRenamer;
+    const vtm = window.gZenVerticalTabsManager;
+    if (!renamer || !vtm || typeof renamer.start !== "function" || renamer.start.__eohWrapped) {
+      return;
+    }
+    const original = renamer.start;
+    const wrapped = function (event) {
+      if (state === "collapsed") {
+        return original.call(this, event);
+      }
+      const own = Object.getOwnPropertyDescriptor(vtm, "_prefsSidebarExpanded");
+      Object.defineProperty(vtm, "_prefsSidebarExpanded", { value: true, configurable: true, writable: true });
+      try {
+        return original.call(this, event);
+      } finally {
+        if (own) {
+          Object.defineProperty(vtm, "_prefsSidebarExpanded", own);
+        } else {
+          delete vtm._prefsSidebarExpanded;
+        }
+      }
+    };
+    wrapped.__eohWrapped = true;
+    renamer.start = wrapped;
+  }
+
   function init() {
     toolbox = document.getElementById("navigator-toolbox");
     if (!toolbox) {
@@ -437,6 +468,7 @@
     // Layout changed under us (sidebar pinned open, compact mode, customize, fullscreen, mod
     // disabled...): drop our state, and don't re-open until the pointer leaves and comes back.
     repairSpaceIndicators(); // in case a row was already left empty before the mod loaded
+    allowRenamingInOverlay();
 
     // [zen-eoh-disabled] tells chrome.css the mod is switched off, so it leaves the collapsed
     // strip to Zen. (Marking "off" rather than "on" keeps the CSS working even when the

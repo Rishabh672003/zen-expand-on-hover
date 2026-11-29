@@ -385,6 +385,16 @@
   }
 }
 
+/* Same corner rounding for tab highlights and essentials whether the sidebar is collapsed or
+ * hover-expanded (Zen: 14px collapsed; the overlay uses the slighter 6px). */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background {
+  border-radius: 6px !important;
+}
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background::before,
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background::after {
+  border-radius: 6px !important;
+}
+
 /* No "press" shrink when clicking a tab (Zen scales tabs, their buttons and the New Tab
  * button down while pressed). Applies to the sidebar whether collapsed or hover-expanded;
  * only the pressed state is touched, so Zen's other tab animations still run. */
