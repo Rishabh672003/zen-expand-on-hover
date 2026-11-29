@@ -396,8 +396,9 @@
 
   // Zen's renamer (folder names, tab titles, the space name) refuses to start unless the
   // "sidebar expanded" *pref* is on, which it isn't while the overlay only looks expanded.
-  // While the overlay is open, let that one check pass for the duration of the call. (Not by
-  // flipping the pref: that would make Zen really expand and re-lay-out the window.)
+  // While the overlay is open, let that one check pass for renames started from a menu, for
+  // the duration of the call. (Not by flipping the pref: that would make Zen really expand
+  // and re-lay-out the window.)
   function allowRenamingInOverlay() {
     const renamer = window.gZenTabRenamer;
     const vtm = window.gZenVerticalTabsManager;
@@ -406,7 +407,9 @@
     }
     const original = renamer.start;
     const wrapped = function (event) {
-      if (state === "collapsed") {
+      // Only renames started from a menu (e.g. "Rename" on a folder); double-clicking a title
+      // in the overlay keeps Zen's collapsed-sidebar behaviour (no rename).
+      if (state === "collapsed" || event?.type === "dblclick") {
         return original.call(this, event);
       }
       const own = Object.getOwnPropertyDescriptor(vtm, "_prefsSidebarExpanded");
