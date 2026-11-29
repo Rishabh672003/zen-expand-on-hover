@@ -385,8 +385,12 @@
 
     // Layout changed under us (sidebar pinned open, compact mode, customize, fullscreen, mod
     // disabled...): drop our state, and don't re-open until the pointer leaves and comes back.
+    // [zen-eoh-enabled] lets chrome.css adjust the collapsed strip only while the mod is on.
+    const syncEnabled = () => root.toggleAttribute("zen-eoh-enabled", Services.prefs.getBoolPref(PREF + "enabled", true));
+    syncEnabled();
     const prefObserver = {
       observe() {
+        syncEnabled();
         if (state !== "collapsed") {
           finishCollapse();
           suppressUntilLeave = hovered();
