@@ -33,6 +33,7 @@ win.__t.rows = () => {
   for (const t of g.visibleTabs) { const i = t.querySelector(".tab-icon-image"); if (i && onStrip(i)) out.push((t.hasAttribute("zen-essential") ? "E" : t.closest("zen-folder") ? "F-child" : t.pinned ? "P" : "T") + "@" + r(i)); }
   for (const f of tb.querySelectorAll("zen-folder > .tab-group-label-container > .tab-group-folder-icon")) if (onStrip(f)) out.push("Folder@" + r(f));
   for (const n of tb.querySelectorAll("#tabs-newtab-button > .toolbarbutton-icon")) if (onStrip(n)) out.push("NewTab@" + r(n));
+  for (const n of tb.querySelectorAll(".zen-current-workspace-indicator-icon")) if (onStrip(n)) out.push("SpaceIcon@" + r(n));
   return out;
 };
 // make sure a previous run's hover has fully collapsed before measuring the collapsed layout

@@ -132,13 +132,29 @@
       "--eoh-expanded-width": `${expandedWidth}px`,
       "--eoh-collapsed-padding": padding,
       "--eoh-indicator-height": indicatorHeight || null,
-      "--eoh-essentials-width": essentialsRect ? `${essentialsRect.width}px` : null,
+      // Expanded essentials span the card, minus whatever the collapsed box left out.
+      "--eoh-essentials-gap": essentialsRect ? `${Math.max(0, collapsedWidth - essentialsRect.width)}px` : null,
       "--eoh-essentials-min-height": essentialsMinHeight || null,
       ...(pinX ? shiftVars(scrollLeft) : {}),
     });
     root.setAttribute("zen-eoh-expanded", "true");
     setZenExpanded(true);
     state = "expanded";
+
+    // Let tab rows reach the card's right edge: no scrollbar gutter while hover-expanded
+    // (wheel/trackpad scrolling still works; an inline style beats Zen's rule, which a user
+    // sheet can't reach through ::part), and no leftover sideways scroll. Both are undone in
+    // finishCollapse().
+    if (scroller) {
+      // !important: a ::part() rule from outside the shadow tree beats a normal inline style.
+      scroller.style.setProperty("scrollbar-width", "none", "important");
+      // Use the value read before the change: reading it now would force a layout. Writing
+      // does force one, but it replaces the layout the next frame would do anyway. Instant,
+      // because this scroll box scrolls smoothly by default.
+      if (scrollLeft) {
+        scroller.scrollTo({ left: 0, behavior: "instant" });
+      }
+    }
 
     if (!pinX) {
       return;
@@ -151,11 +167,12 @@
       if (state !== "expanded") {
         return;
       }
-      for (const { key, el, x, anchor, y } of before) {
+      for (const { key, el, x, edge, anchor, y } of before) {
         if (!el.isConnected || !visible(el)) {
           continue;
         }
-        const delta = anchor ? y - (centerY(el) - centerY(anchor)) : x - centerX(el);
+        const now = edge ? el.getBoundingClientRect().x : centerX(el);
+        const delta = anchor ? y - (centerY(el) - centerY(anchor)) : x - now;
         shiftCache[key] = Math.round((shiftCache[key] || 0) + delta);
       }
       setVars(shiftVars(scrollLeft));
@@ -177,11 +194,16 @@
     .map(t => t.querySelector(".tab-icon-image") || t.querySelector(".tab-icon-stack"));
   const inFolder = t => !!t.closest("zen-folder");
   const ROWS = [
-    ["--eoh-essentials-shift", () => [...document.querySelectorAll(".zen-essentials-container")]],
+    // The essentials box changes width when expanded, so align its left edge, not its centre.
+    ["--eoh-essentials-shift", () => [...document.querySelectorAll(".zen-essentials-container")], { edge: true }],
+    ["--eoh-essential-icon-shift", () => gBrowser.visibleTabs
+      .filter(t => t.hasAttribute("zen-essential"))
+      .map(t => t.querySelector(".tab-icon-image") || t.querySelector(".tab-icon-stack"))],
     ["--eoh-icon-shift", tabIcons(t => !t.pinned && !inFolder(t))],
     ["--eoh-pinned-shift", tabIcons(t => t.pinned && !inFolder(t))],
     ["--eoh-folder-tab-shift", tabIcons(inFolder)],
     ["--eoh-folder-shift", () => [...toolbox.querySelectorAll("zen-folder > .tab-group-label-container > .tab-group-folder-icon")]],
+    ["--eoh-indicator-shift", () => [...toolbox.querySelectorAll(".zen-current-workspace-indicator-icon")]],
     // The New Tab button can also sit at a different height in its row when expanded. Its
     // vertical drift is measured against a regular tab icon, so scrolling can't skew it.
     ["--eoh-newtab-shift", () => [...toolbox.querySelectorAll("#tabs-newtab-button > .toolbarbutton-icon")], { yAgainst: "--eoh-icon-shift" }],
@@ -206,7 +228,7 @@
       if (!el) {
         continue;
       }
-      out.push({ key, el, x: centerX(el) });
+      out.push({ key, el, edge: !!opts?.edge, x: opts?.edge ? el.getBoundingClientRect().x : centerX(el) });
       const anchor = opts?.yAgainst && out.find(m => m.key === opts.yAgainst)?.el;
       if (anchor) {
         out.push({ key: `${key}-y`, el, anchor, y: centerY(el) - centerY(anchor) });
@@ -218,7 +240,7 @@
   const shiftKeys = ROWS.flatMap(([key, , opts]) => (opts?.yAgainst ? [key, `${key}-y`] : [key]));
   // The cache holds scroll-independent values; rows inside the tab list (everything but the
   // essentials, horizontally) also make up for its sideways scroll at the time of this hover.
-  const scrolledRow = key => key !== "--eoh-essentials-shift" && !key.endsWith("-y");
+  const scrolledRow = key => !key.startsWith("--eoh-essential") && !key.endsWith("-y");
   const shiftVars = scrollLeft => Object.fromEntries(shiftKeys.map(key =>
     [key, `${(shiftCache[key] || 0) - (scrolledRow(key) ? Math.round(scrollLeft) : 0)}px`]));
 
@@ -259,8 +281,11 @@
     state = "collapsed";
     // Put the tab list's sideways scroll back where Zen had it (widening reset it to 0), so
     // the collapsed sidebar looks exactly as it did before hovering.
-    if (scrollState?.left && scrollState.scroller.isConnected) {
-      scrollState.scroller.scrollLeft = scrollState.left;
+    if (scrollState?.scroller.isConnected) {
+      scrollState.scroller.style.removeProperty("scrollbar-width");
+      if (scrollState.left) {
+        scrollState.scroller.scrollTo({ left: scrollState.left, behavior: "instant" });
+      }
     }
     scrollState = null;
   }

@@ -51,16 +51,35 @@
     display: flex !important;
   }
 
-  /* Tab highlight (current/hovered tab) while hover-expanded: square corners, inset from the
+  /* Rows reach both edges of the card, so the far left/right of a row is clickable too.
+   * (The scrollbar gutter is removed by the script: a user sheet can't reach it via ::part.) */
+  & #navigator-toolbox .zen-workspace-tabs-section:not(.zen-current-workspace-indicator, .zen-essentials-container) {
+    padding-inline: 0 !important;
+  }
+  /* ...except the pinned/regular separator row (line + "Clear"), which isn't a tab. */
+  & #navigator-toolbox .pinned-tabs-container-separator {
+    padding-inline: calc(var(--zen-toolbox-padding, 5px) * 2) !important;
+  }
+
+  /* Tab highlight (current/hovered tab) while hover-expanded: slightly rounded, inset from the
    * card's edges. Only the background changes, so icons and labels stay where they are. */
   & #navigator-toolbox .tabbrowser-tab:not([zen-essential]) > .tab-stack > .tab-background {
-    border-radius: 0 !important;
+    border-radius: var(--eoh-tab-radius) !important;
     margin-inline: var(--eoh-tab-inset) !important;
     &::before, &::after {
-      border-radius: 0 !important;
+      border-radius: var(--eoh-tab-radius) !important;
     }
   }
-  --eoh-tab-inset: 6px;
+  /* Essentials rows (see section 3) get the same corners. */
+  & #navigator-toolbox .tabbrowser-tab[zen-essential] > .tab-stack > .tab-background {
+    border-radius: var(--eoh-tab-radius) !important;
+    &::before, &::after {
+      border-radius: var(--eoh-tab-radius) !important;
+    }
+  }
+  /* 6px from the card edge plus the section padding the rows no longer have. */
+  --eoh-tab-inset: calc(6px + var(--zen-toolbox-padding, 5px));
+  --eoh-tab-radius: 6px;
 
   /* Resizing a temporary overlay would save a new sidebar width, so hide the splitter. */
   & #zen-sidebar-splitter {
@@ -136,14 +155,34 @@
   @media not -moz-pref("mod.expand-on-hover.zen-layout") {
     --zen-workspace-indicator-height: var(--eoh-indicator-height) !important;
 
+    /* Essentials become full-width rows with their title, like Firefox's pinned tabs in its
+     * expanded sidebar: one per row at the collapsed row height (nothing below moves), the
+     * icon kept where it was, the title next to it. */
     & .zen-essentials-container:not([hidden]) {
       grid-template-columns: 1fr !important;
       justify-content: center !important;
       padding: 0 !important;
-      width: var(--eoh-essentials-width) !important;
-      min-width: var(--eoh-essentials-width) !important;
-      max-width: var(--eoh-essentials-width) !important;
+      width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
+      min-width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
+      max-width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
       translate: var(--eoh-essentials-shift, 0px) 0 !important;
+    }
+
+    & #navigator-toolbox .tabbrowser-tab[zen-essential] > .tab-stack > .tab-content {
+      justify-content: flex-start !important;
+      margin-inline-start: var(--eoh-essential-icon-shift, 0px) !important;
+    }
+
+    & #navigator-toolbox .tabbrowser-tab[zen-essential] .tab-label-container {
+      display: flex !important;
+    }
+
+    & #navigator-toolbox .tabbrowser-tab[zen-essential] > .tab-stack > .tab-background {
+      margin-inline: var(--eoh-tab-inset) !important;
+    }
+
+    & #navigator-toolbox .tabbrowser-tab[zen-essential] .tab-icon-image {
+      margin-inline-end: var(--tab-icon-end-margin, 10px) !important;
     }
 
     & #zen-essentials {
@@ -172,6 +211,23 @@
 
     & #navigator-toolbox zen-folder > .tab-group-label-container {
       margin-inline-start: var(--eoh-folder-shift, 0px) !important;
+    }
+
+    /* Space row: Zen swaps the collapsed letter/icon ("S") for the name when expanded, which
+     * read as a flash. Keep the letter where it was and let the name fade in next to it. */
+    & #navigator-toolbox .zen-current-workspace-indicator-icon[no-icon="true"] {
+      display: flex !important;
+    }
+
+    & #navigator-toolbox .zen-current-workspace-indicator-stack {
+      margin-inline-start: var(--eoh-indicator-shift, 0px) !important;
+    }
+
+    /* Zen starts the name where the (normally hidden) letter is; start it after the letter,
+     * in line with the tab titles (letter width + gap). */
+    & #navigator-toolbox .zen-current-workspace-indicator-stack[no-icon="true"] + .zen-current-workspace-indicator-name,
+    & #navigator-toolbox .zen-current-workspace-indicator-stack[no-icon="true"] ~ .zen-current-workspace-indicator-name {
+      margin-inline-start: calc(var(--eoh-indicator-shift, 0px) + 14px) !important;
     }
 
     & #navigator-toolbox #tabs-newtab-button {
@@ -267,4 +323,14 @@
 @keyframes eoh-fade-out {
   from { opacity: 1; }
   to   { opacity: 0; }
+}
+
+/* No "press" shrink when clicking a tab (Zen scales tabs, their buttons and the New Tab
+ * button down while pressed). Applies to the sidebar whether collapsed or hover-expanded;
+ * only the pressed state is touched, so Zen's other tab animations still run. */
+@media not -moz-pref("mod.expand-on-hover.keep-click-animation") {
+  #navigator-toolbox :is(.tabbrowser-tab, .tabbrowser-tab .tab-content > *, #tabs-newtab-button):active,
+  #navigator-toolbox #tabs-newtab-button[open] {
+    scale: none !important;
+  }
 }

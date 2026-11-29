@@ -7,8 +7,11 @@ Hover the collapsed vertical sidebar and it expands over the page, the way Firef
   New Tab button and normal tabs keep their exact collapsed positions; only the labels appear.
   (Folder contents aren't indented while hovering, since they aren't when collapsed.) (Optionally, use Zen's own expanded layout
   with the essentials grid instead; see Preferences.)
-- **Firefox-like tab highlight.** In the hover overlay the current/hovered tab's highlight has
-  square corners and sits slightly in from the card's edges.
+- **Firefox-like rows.** In the hover overlay essentials become full-width rows with their
+  site title (like Firefox's pinned tabs), the space keeps its letter/icon with the name next
+  to it, the current/hovered tab highlight is slightly rounded and inset, and every row is
+  clickable right up to both edges of the card.
+- **No click "shrink".** Zen's press animation on tabs is turned off (setting to keep it).
 - **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
   re-laid-out on hover. The URL bar and window buttons stay where they are.
 - **Uses Zen's own styles.** While hovered, the mod sets the same attributes Zen uses for its
@@ -45,6 +48,7 @@ loaded by Sine both in an open window and at browser startup.
 | `mod.expand-on-hover.close-delay` | `"200"` | ms after leaving before collapsing (0, 50, 100, 200, 350, 500) |
 | `mod.expand-on-hover.animation-duration` | `"default"` | `50`, `100`, `150`, `200` (Firefox's) ms, or `default` (220 ms open, 160 ms close) |
 | `mod.expand-on-hover.zen-layout` | `false` | Use Zen's expanded layout (essentials grid, taller rows). Rows then move when it expands |
+| `mod.expand-on-hover.keep-click-animation` | `false` | Keep Zen's shrink animation when clicking a tab |
 | `mod.expand-on-hover.disable-animation` | `false` | Skip the reveal animation (also skipped under *reduce motion*) |
 
 Sine shows these as settings. With fx-autoconfig, set them in `about:config`. Delays are
