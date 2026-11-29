@@ -38,9 +38,9 @@ m = M(port)
 m.cmd("WebDriver:NewSession", {"capabilities": {}})
 m.cmd("Marionette:SetContext", {"value": "chrome"})
 
-step, n = [], 0
+step, n, last = [], 0, None
 def run():
-    global step, n
+    global step, n, last
     src = "\n".join(step)
     step = []
     if not src.strip():
@@ -50,7 +50,15 @@ def run():
         "script": "const done = arguments[arguments.length-1]; (async () => {" + src +
                   "\n})().then(v => done(v === undefined ? null : v), e => done('ERR ' + e + ' ' + e.stack));",
         "args": [], "scriptTimeout": 20000})
-    print(f"[step {n}]", json.dumps(r.get("value")))
+    last = r.get("value")
+    print(f"[step {n}]", json.dumps(last))
+
+def coords(arg):
+    # "$" = use {"rx", "ry"} returned by the previous step (e.g. a tab's on-screen position)
+    if arg.strip() == "$":
+        return int(last["rx"]), int(last["ry"])
+    x, y = map(int, arg.split())
+    return x, y
 
 for line in script.splitlines():
     if line.startswith("//@shot "):
@@ -67,7 +75,7 @@ for line in script.splitlines():
         print("[move]", x, y)
     elif line.startswith("//@rclick "):
         run()
-        x, y = map(int, line[10:].split())
+        x, y = coords(line[10:])
         m.cmd("WebDriver:PerformActions", {"actions": [{"type": "pointer", "id": "mouse",
               "parameters": {"pointerType": "mouse"},
               "actions": [{"type": "pointerMove", "x": x, "y": y, "origin": "viewport", "duration": 0},

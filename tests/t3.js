@@ -5,20 +5,22 @@ if (m.state === "open") m.hidePopup();
 await win.__t.sleep(400);
 return { start: win.__t.info().eoh };
 //@move 30 400
+// Right-click a real regular tab row (position read from the DOM, not hard-coded).
 const win = Services.wm.getMostRecentWindow("navigator:browser");
 await win.__t.sleep(500);
-return { expanded: win.__t.info().eoh };
-//@rclick 80 254
+const tab = win.gBrowser.visibleTabs.find(t => !t.pinned && !t.hasAttribute("zen-essential") && t.checkVisibility());
+const b = tab.getBoundingClientRect();
+return { expanded: win.__t.info().eoh, rx: Math.round(b.x + 60), ry: Math.round(b.y + b.height / 2) };
+//@rclick $
 const win = Services.wm.getMostRecentWindow("navigator:browser");
 await win.__t.sleep(300);
 const m = win.document.getElementById("tabContextMenu");
-return { menu: m.state, trigger: m.triggerNode?.localName };
+return { menu: m.state, triggerIsTab: !!m.triggerNode?.closest?.("tab") };
 //@move 900 600
 const win = Services.wm.getMostRecentWindow("navigator:browser");
 await win.__t.sleep(800);
-const m = win.document.getElementById("tabContextMenu");
 const heldOpen = win.__t.info().eoh;
-m.hidePopup();
+for (const p of win.document.querySelectorAll("menupopup, panel")) if (p.state === "open") p.hidePopup();
 await win.__t.sleep(800);
 return { T1_heldOpenWhileMenu: heldOpen, T1_closedAfterMenu: win.__t.info().eoh === null };
 //@move 30 400
