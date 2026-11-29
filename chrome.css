@@ -15,8 +15,13 @@
  */
 
 :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) {
+  /* Keep in sync with closeAnimationMs() in expand-on-hover.uc.js. */
   --eoh-open-duration: 220ms;
-  --eoh-close-duration: 160ms; /* keep in sync with CLOSE_ANIMATION_MS in expand-on-hover.uc.js */
+  --eoh-close-duration: 160ms;
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "50") { --eoh-open-duration: 50ms; --eoh-close-duration: 50ms; }
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "100") { --eoh-open-duration: 100ms; --eoh-close-duration: 100ms; }
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "150") { --eoh-open-duration: 150ms; --eoh-close-duration: 150ms; }
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "200") { --eoh-open-duration: 200ms; --eoh-close-duration: 200ms; }
   --eoh-overlap: calc(var(--eoh-collapsed-width) - var(--eoh-expanded-width));
 
   /* 1. Overlay: the expanded width, minus a negative margin, still adds up to the collapsed width. */
@@ -202,7 +207,8 @@
       & #navigator-toolbox :is(.tab-label-container, .zen-current-workspace-indicator-name,
           #tabs-newtab-button > .toolbarbutton-text, .zen-workspace-close-unpinned-tabs-button,
           .tab-group-label-container) {
-        animation: eoh-fade-in 160ms ease-out 30ms backwards !important;
+        /* Scales with the chosen duration (160ms fade after 30ms at the default 220ms). */
+        animation: eoh-fade-in calc(var(--eoh-open-duration) * 0.73) ease-out calc(var(--eoh-open-duration) * 0.14) backwards !important;
       }
 
       &[zen-eoh-closing] #navigator-toolbox {
@@ -216,7 +222,7 @@
       &[zen-eoh-closing] #navigator-toolbox :is(.tab-label-container, .zen-current-workspace-indicator-name,
           #tabs-newtab-button > .toolbarbutton-text, .zen-workspace-close-unpinned-tabs-button,
           .tab-group-label-container) {
-        animation: eoh-fade-out 90ms ease-in forwards !important;
+        animation: eoh-fade-out calc(var(--eoh-close-duration) * 0.56) ease-in forwards !important;
       }
     }
   }

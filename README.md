@@ -38,8 +38,10 @@ loaded by Sine both in an open window and at browser startup.
 | Pref | Default | Meaning |
 | --- | --- | --- |
 | `mod.expand-on-hover.enabled` | `true` | Turn the behaviour on or off |
-| `mod.expand-on-hover.open-delay` | `"200"` | ms the pointer must rest before expanding |
-| `mod.expand-on-hover.close-delay` | `"200"` | ms after leaving before collapsing |
+| `mod.expand-on-hover.width` | `"260"` | Width when expanded on hover: `220`, `260` (like Firefox), `300`, `340`, or `saved` for Zen's own sidebar width |
+| `mod.expand-on-hover.open-delay` | `"200"` | ms the pointer must rest before expanding (0, 50, 100, 200, 350, 500, 800) |
+| `mod.expand-on-hover.close-delay` | `"200"` | ms after leaving before collapsing (0, 50, 100, 200, 350, 500) |
+| `mod.expand-on-hover.animation-duration` | `"default"` | `50`, `100`, `150`, `200` (Firefox's) ms, or `default` (220 ms open, 160 ms close) |
 | `mod.expand-on-hover.zen-layout` | `false` | Use Zen's expanded layout (essentials grid, taller rows). Rows then move when it expands |
 | `mod.expand-on-hover.disable-animation` | `false` | Skip the reveal animation (also skipped under *reduce motion*) |
 
@@ -72,8 +74,11 @@ own sidebar toggle button (pointer on the sidebar in both cases):
 
 ## Known behaviour
 
-- The expanded width is your saved sidebar width. Resize it with the sidebar pinned open. The
-  splitter is hidden on the temporary overlay so hovering can't change your saved width.
+- The expanded width is 260 px by default (like Firefox), or your saved Zen sidebar width
+  with the `saved` option. The splitter is hidden on the temporary overlay so hovering can't
+  change your saved width.
+- On the first hover after starting Zen, icons may settle by a pixel or two shortly after
+  opening while the mod measures your layout; later hovers reuse the measurements.
 - With a right-side sidebar the panel grows to the left, so icons keep their vertical position
   but not their horizontal one.
 

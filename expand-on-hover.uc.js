@@ -15,7 +15,12 @@
   window.__zenExpandOnHover = true;
 
   const PREF = "mod.expand-on-hover.";
-  const CLOSE_ANIMATION_MS = 170; // --eoh-close-duration in chrome.css, plus a frame of slack
+  // Close animation length: --eoh-close-duration in chrome.css (160ms, or the chosen
+  // "animation-duration"), plus a frame of slack before the expanded state is dropped.
+  const closeAnimationMs = () => {
+    const ms = parseInt(Services.prefs.getStringPref(PREF + "animation-duration", "default"), 10);
+    return (Number.isFinite(ms) ? ms : 160) + 10;
+  };
   // Root attributes Zen sets while an interaction in the sidebar is in progress.
   const HOLD_ATTRS = ["zen-renaming-tab", "zen-creating-workspace"];
   // Root attributes that mean "the sidebar layout is changing under us": drop our state.
@@ -99,7 +104,10 @@
     const minWidth = parseFloat(toolbox.style.getPropertyValue("--zen-toolbox-min-width")) || 0;
     const maxWidth = parseFloat(toolbox.style.maxWidth) || Infinity;
     const savedWidth = parseFloat(toolbox.style.width) || 250;
-    const expandedWidth = Math.max(minWidth, Math.min(savedWidth, maxWidth), collapsedWidth);
+    // Hover width: a fixed width (Firefox-like by default) or Zen's own saved sidebar width.
+    const widthPref = parseInt(Services.prefs.getStringPref(PREF + "width", "260"), 10);
+    const targetWidth = Number.isFinite(widthPref) ? widthPref : Math.min(savedWidth, maxWidth);
+    const expandedWidth = Math.max(minWidth, targetWidth, collapsedWidth);
     const rootStyle = getComputedStyle(root);
     const padding = rootStyle.getPropertyValue("--zen-toolbox-padding").trim() || "6px";
     // Collapsed geometry that chrome.css pins so icons don't move ("keep icons in place").
@@ -148,11 +156,13 @@
       }
       setVars(shiftVars());
     };
-    if (before.every(({ key }) => key in shiftCache)) {
-      window.requestIdleCallback(correct, { timeout: 1000 });
-    } else {
+    // First time a row kind is seen, correct right away so icons don't start out of place.
+    // Either way re-check once the browser is idle: Zen sometimes nudges the layout again
+    // after reacting to the new width, and the idle read catches that.
+    if (!before.every(({ key }) => key in shiftCache)) {
       correct();
     }
+    window.requestIdleCallback(correct, { timeout: 300 });
   }
 
   // Rows whose icons must not move, each with a reference element measured before and after
@@ -242,7 +252,7 @@
     }
     state = "closing";
     root.setAttribute("zen-eoh-closing", "true");
-    timer = setTimeout(finishCollapse, CLOSE_ANIMATION_MS);
+    timer = setTimeout(finishCollapse, closeAnimationMs());
   }
 
   function scheduleOpen() {
