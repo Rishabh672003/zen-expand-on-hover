@@ -51,14 +51,11 @@
     display: flex !important;
     /* Attached like a drawer: the card fills the sidebar's padding and meets the toolbar above
      * and the window's left and bottom edges, which keep square corners. Only the top-right
-     * corner is free; it's concentric with the 6px tiles that sit 6px + padding inside it. */
+     * corner is free, and it's square too, so the drawer reads as one straight-edged panel. */
     inset: 0 calc(-1 * var(--zen-toolbox-padding, 5px)) calc(-1 * var(--zen-toolbox-padding, 5px)) !important;
     border-radius: var(--eoh-card-radius) !important;
   }
-  --eoh-card-radius: 0 calc(12px + var(--zen-toolbox-padding, 5px)) 0 0;
-  &[zen-right-side="true"] {
-    --eoh-card-radius: calc(12px + var(--zen-toolbox-padding, 5px)) 0 0 0;
-  }
+  --eoh-card-radius: 0;
 
   /* Rows reach both edges of the card, so the far left/right of a row is clickable too.
    * (The scrollbar gutter is removed by the script: a user sheet can't reach it via ::part.) */
@@ -112,7 +109,7 @@
   }
   /* 6px from the card edge plus the section padding the rows no longer have. */
   --eoh-tab-inset: calc(6px + var(--zen-toolbox-padding, 5px));
-  --eoh-tab-radius: 6px; /* 12px card - 6px inset */
+  --eoh-tab-radius: 6px;
 
   /* Resizing a temporary overlay would save a new sidebar width, so hide the splitter. */
   & #zen-sidebar-splitter {
@@ -401,8 +398,7 @@
 }
 
 /* Tile design (collapsed and expanded alike):
- *  - Concentric corners: the overlay card is rounded 12px and tiles sit 6px inside it, so
- *    tiles are rounded 12 - 6 = 6px and the gap stays even around each corner.
+ *  - Tiles are rounded 6px, the same collapsed and expanded (the overlay card itself is square).
  *  - The current tab keeps the theme's colour but gets a faint edge and a soft shadow, so it
  *    can't be mistaken for an essential or a hovered row (WCAG 1.4.11: a non-colour cue).
  *  - Resting essentials get half of Zen's tile fill plus a faint edge: present, but quieter
