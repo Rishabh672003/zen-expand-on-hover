@@ -135,3 +135,8 @@ for t in t1 t3 t4 t5 t6 t7; do python3 tests/mn.py 28555 tests/$t.js /tmp/$t; do
 
 `t1.js` and `t7.js` load the mod from an absolute path near the top. Change it if you move the
 folder. `t4`–`t6` and the `p*` tests reuse helpers that `t1`/`p1` define, so run those first.
+
+## License
+
+Copyright (C) 2026 Rishabh672003. Licensed under the [GNU General Public License v3.0](LICENSE)
+or (at your option) any later version.
