@@ -73,6 +73,13 @@
     margin-inline-end: calc(var(--eoh-tab-inset) - 3px) !important; /* ~5px inside the highlight */
   }
 
+  /* Zen collapses the close/reset button until the tab is hovered, so pointing at a tab (e.g.
+   * to click it) made the "×" slide in and the title shrink. Keep its slot and just hide it,
+   * so it appears in place and nothing moves. */
+  & #navigator-toolbox .tabbrowser-tab:not(:hover, [multiselected][selected]) > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+    visibility: hidden !important;
+  }
+
   /* ...except the pinned/regular separator row (line + "Clear"), which isn't a tab. */
   & #navigator-toolbox .pinned-tabs-container-separator {
     padding-inline: calc(var(--zen-toolbox-padding, 5px) * 2) !important;

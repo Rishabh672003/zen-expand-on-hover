@@ -73,6 +73,17 @@ for line in script.splitlines():
               "parameters": {"pointerType": "mouse"},
               "actions": [{"type": "pointerMove", "x": x, "y": y, "origin": "viewport", "duration": 0}]}]})
         print("[move]", x, y)
+    elif line.startswith("//@down ") or line.startswith("//@up"):
+        run()
+        acts = []
+        if line.startswith("//@down "):
+            x, y = coords(line[8:])
+            acts = [{"type": "pointerMove", "x": x, "y": y, "origin": "viewport", "duration": 0}, {"type": "pointerDown", "button": 0}]
+        else:
+            acts = [{"type": "pointerUp", "button": 0}]
+        m.cmd("WebDriver:PerformActions", {"actions": [{"type": "pointer", "id": "mouse",
+              "parameters": {"pointerType": "mouse"}, "actions": acts}]})
+        print("[down]" if acts[-1]["type"] == "pointerDown" else "[up]")
     elif line.startswith("//@rclick "):
         run()
         x, y = coords(line[10:])
