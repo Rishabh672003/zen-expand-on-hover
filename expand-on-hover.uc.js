@@ -15,7 +15,7 @@
   window.__zenExpandOnHover = true;
 
   const PREF = "mod.expand-on-hover.";
-  const ANIMATION_MS = 180; // keep in sync with --eoh-duration in chrome.css
+  const CLOSE_ANIMATION_MS = 170; // --eoh-close-duration in chrome.css, plus a frame of slack
   // Root attributes Zen sets while an interaction in the sidebar is in progress.
   const HOLD_ATTRS = ["zen-renaming-tab", "zen-creating-workspace"];
   // Root attributes that mean "the sidebar layout is changing under us": drop our state.
@@ -206,7 +206,7 @@
     }
     state = "closing";
     root.setAttribute("zen-eoh-closing", "true");
-    timer = setTimeout(finishCollapse, ANIMATION_MS);
+    timer = setTimeout(finishCollapse, CLOSE_ANIMATION_MS);
   }
 
   function scheduleOpen() {

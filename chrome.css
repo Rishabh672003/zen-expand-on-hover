@@ -15,7 +15,8 @@
  */
 
 :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) {
-  --eoh-duration: 180ms; /* keep in sync with ANIMATION_MS in expand-on-hover.uc.js */
+  --eoh-open-duration: 220ms;
+  --eoh-close-duration: 160ms; /* keep in sync with CLOSE_ANIMATION_MS in expand-on-hover.uc.js */
   --eoh-overlap: calc(var(--eoh-collapsed-width) - var(--eoh-expanded-width));
 
   /* 1. Overlay: the expanded width, minus a negative margin, still adds up to the collapsed width. */
@@ -139,45 +140,90 @@
     }
   }
 
-  /* 4. Reveal animation: clip-path only, so it repaints but never re-lays-out the tab list. */
+  /* Zen slides the space icon when its row changes; with icons kept in place that reads as a
+   * twitch, so skip it while the overlay is open. */
+  & .zen-current-workspace-indicator-stack {
+    transition: none !important;
+  }
+
+  /* 4. Animation, compositor-only (transform + opacity) so it stays smooth even while Zen lays
+   *    out a long tab list. A counter-translated reveal: the toolbox clips its content and
+   *    slides so that its clipping edge sweeps from the collapsed strip to the full width,
+   *    while #titlebar slides the opposite way by the same amount, so the content, and every
+   *    icon, stays still on screen; only the edge moves. Labels fade in as the edge passes.
+   *    Closing reverses it; the script drops the expanded state once it has finished. */
+  & #navigator-toolbox {
+    overflow: clip !important;
+    overflow-clip-margin: 12px !important; /* room for the card's shadow */
+  }
+
+  --eoh-edge-from: calc(var(--eoh-collapsed-width) - var(--eoh-expanded-width));
+  &[zen-right-side="true"] {
+    --eoh-edge-from: calc(var(--eoh-expanded-width) - var(--eoh-collapsed-width));
+  }
+
   @media not -moz-pref("mod.expand-on-hover.disable-animation") {
     @media not (prefers-reduced-motion: reduce) {
-      &:not([zen-right-side="true"]) #navigator-toolbox {
-        animation: eoh-reveal-left var(--eoh-duration) ease-out !important;
+      --eoh-open-ease: cubic-bezier(0.25, 1, 0.5, 1);
+      --eoh-close-ease: cubic-bezier(0.5, 0, 0.75, 0);
+
+      & #navigator-toolbox {
+        animation: eoh-edge-in var(--eoh-open-duration) var(--eoh-open-ease) backwards !important;
       }
 
-      &[zen-right-side="true"] #navigator-toolbox {
-        animation: eoh-reveal-right var(--eoh-duration) ease-out !important;
+      & #navigator-toolbox > #titlebar {
+        animation: eoh-content-in var(--eoh-open-duration) var(--eoh-open-ease) backwards !important;
       }
 
-      &[zen-eoh-closing]:not([zen-right-side="true"]) #navigator-toolbox {
-        animation: eoh-conceal-left var(--eoh-duration) ease-in forwards !important;
+      & #navigator-toolbox :is(.tab-label-container, .zen-current-workspace-indicator-name,
+          #tabs-newtab-button > .toolbarbutton-text, .zen-workspace-close-unpinned-tabs-button,
+          .tab-group-label-container) {
+        animation: eoh-fade-in 160ms ease-out 30ms backwards !important;
       }
 
-      &[zen-eoh-closing][zen-right-side="true"] #navigator-toolbox {
-        animation: eoh-conceal-right var(--eoh-duration) ease-in forwards !important;
+      &[zen-eoh-closing] #navigator-toolbox {
+        animation: eoh-edge-out var(--eoh-close-duration) var(--eoh-close-ease) forwards !important;
+      }
+
+      &[zen-eoh-closing] #navigator-toolbox > #titlebar {
+        animation: eoh-content-out var(--eoh-close-duration) var(--eoh-close-ease) forwards !important;
+      }
+
+      &[zen-eoh-closing] #navigator-toolbox :is(.tab-label-container, .zen-current-workspace-indicator-name,
+          #tabs-newtab-button > .toolbarbutton-text, .zen-workspace-close-unpinned-tabs-button,
+          .tab-group-label-container) {
+        animation: eoh-fade-out 90ms ease-in forwards !important;
       }
     }
   }
 }
 
-/* Clip to the collapsed strip <-> fully revealed (with room for the card's shadow). */
-@keyframes eoh-reveal-left {
-  from { clip-path: inset(0 calc(100% - var(--eoh-collapsed-width)) 0 0); }
-  to   { clip-path: inset(-50px); }
+@keyframes eoh-edge-in {
+  from { transform: translateX(var(--eoh-edge-from)); }
+  to   { transform: none; }
 }
 
-@keyframes eoh-reveal-right {
-  from { clip-path: inset(0 0 0 calc(100% - var(--eoh-collapsed-width))); }
-  to   { clip-path: inset(-50px); }
+@keyframes eoh-content-in {
+  from { transform: translateX(calc(-1 * var(--eoh-edge-from))); }
+  to   { transform: none; }
 }
 
-@keyframes eoh-conceal-left {
-  from { clip-path: inset(-50px); }
-  to   { clip-path: inset(0 calc(100% - var(--eoh-collapsed-width)) 0 0); }
+@keyframes eoh-edge-out {
+  from { transform: none; }
+  to   { transform: translateX(var(--eoh-edge-from)); }
 }
 
-@keyframes eoh-conceal-right {
-  from { clip-path: inset(-50px); }
-  to   { clip-path: inset(0 0 0 calc(100% - var(--eoh-collapsed-width))); }
+@keyframes eoh-content-out {
+  from { transform: none; }
+  to   { transform: translateX(calc(-1 * var(--eoh-edge-from))); }
+}
+
+@keyframes eoh-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes eoh-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
 }
