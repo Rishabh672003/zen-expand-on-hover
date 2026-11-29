@@ -247,9 +247,11 @@
       margin-inline-start: var(--eoh-indicator-shift, 0px) !important;
     }
 
-    /* Hovering the space row: Zen swaps the letter for a "fold pinned tabs" arrow. Keep the
-     * letter (clicking the row still folds); the arrow still shows while they ARE folded. */
-    & #navigator-toolbox zen-workspace:not([collapsedpinnedtabs]) .zen-current-workspace-indicator:hover .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) {
+    /* Zen swaps the space letter/icon for a "fold pinned tabs" arrow when the row is hovered
+     * and while pinned tabs are folded. Keep the letter/icon in place and never draw the arrow
+     * (showing both overlapped them); clicking the row still folds/unfolds. Zen's behaviour
+     * stays while the icon picker is open. */
+    & #navigator-toolbox .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) {
       & .zen-current-workspace-indicator-icon {
         display: flex !important;
       }
