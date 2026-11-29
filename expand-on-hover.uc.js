@@ -307,17 +307,45 @@
     timer = setTimeout(finishCollapse, closeAnimationMs());
   }
 
-  function scheduleOpen() {
+  // The collapsed strip reaches the top of the window, under the top toolbar, but the overlay
+  // starts below the toolbar (so it never covers it). A pointer in that band would be "on the
+  // sidebar" while collapsed and "off it" once expanded, so it flipped open/closed endlessly.
+  // Only open when the pointer is at or below where the overlay starts.
+  let pointerY = Infinity;
+  let openTop = 0;
+  const pointerCanOpen = () => pointerY >= openTop;
+
+  function scheduleOpen(e) {
     if (suppressUntilLeave) {
       return;
+    }
+    if (e) {
+      pointerY = e.clientY;
+      if (state === "collapsed") {
+        // Where the overlay's top edge will be (chrome.css: margin-top of the toolbar height).
+        const top = parseFloat(getComputedStyle(toolbox).getPropertyValue("--zen-toolbar-height"));
+        openTop = Math.max(toolbox.getBoundingClientRect().top, Number.isFinite(top) ? top : 0);
+      }
     }
     clearTimer();
     if (state === "closing") {
       expand();
       return;
     }
-    if (state === "collapsed") {
-      timer = setTimeout(() => hovered() && expand(), intPref("open-delay", 200));
+    if (state === "collapsed" && pointerCanOpen()) {
+      timer = setTimeout(() => hovered() && pointerCanOpen() && expand(), intPref("open-delay", 200));
+    }
+  }
+
+  // While collapsed, follow the pointer so moving down out of the top band still opens it.
+  // (Only fires while the pointer is over the sidebar; does nothing once the overlay is open.)
+  function onPointerMove(e) {
+    if (state !== "collapsed") {
+      return;
+    }
+    pointerY = e.clientY;
+    if (!timer && pointerCanOpen()) {
+      scheduleOpen();
     }
   }
 
@@ -373,6 +401,7 @@
     }
 
     toolbox.addEventListener("mouseenter", scheduleOpen);
+    toolbox.addEventListener("mousemove", onPointerMove, { passive: true });
     toolbox.addEventListener("mouseleave", () => {
       suppressUntilLeave = false;
       scheduleClose();
