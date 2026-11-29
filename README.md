@@ -90,6 +90,28 @@ own sidebar toggle button (pointer on the sidebar in both cases):
 - With a right-side sidebar the panel grows to the left, so icons keep their vertical position
   but not their horizontal one.
 
+## When Zen updates
+
+The mod relies on Zen internals that an update can change, so it fails safe:
+
+- An error in the mod resets the sidebar to Zen's normal collapsed state; it never stays
+  half-expanded. Three errors switch the mod off for the session.
+- Each time the overlay opens, the mod checks that it reached its width and that the web page
+  didn't move or resize. If either fails, it collapses and switches itself off until Zen
+  restarts, handing the sidebar back to Zen entirely. The reason is logged in the Browser
+  Console (`Ctrl+Shift+J`) as `[expand-on-hover] ...`.
+- Hooks into Zen functions (Library, renaming) fall back to Zen's plain behaviour if Zen
+  renames them.
+
+After a Zen update, run the smoke test (setup below). Every line should say `PASS`:
+
+```sh
+python3 tests/mn.py 28555 tests/smoke.js /tmp/smoke
+```
+
+`tests/selfcheck.js` fakes a broken update to prove the mod switches itself off; run it last,
+as it leaves the mod off until restart.
+
 ## Tests
 
 `tests/` drives a headless Zen through Marionette. The tests cover:
