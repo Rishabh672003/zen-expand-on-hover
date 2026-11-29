@@ -70,7 +70,7 @@
   /* Close button: a smaller "×" like Firefox's, kept a little inside the highlight's edge. */
   & #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > .tab-close-button {
     --zen-tab-button-line-length: 10px !important;
-    margin-inline-end: calc(var(--eoh-tab-inset) + 2px) !important;
+    margin-inline-end: calc(var(--eoh-tab-inset) - 3px) !important; /* ~5px inside the highlight */
   }
 
   /* ...except the pinned/regular separator row (line + "Clear"), which isn't a tab. */
