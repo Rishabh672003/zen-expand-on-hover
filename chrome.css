@@ -385,6 +385,14 @@
   }
 }
 
+/* A little breathing room around the collapsed space letter: Zen makes that row 38px (the
+ * tabs are 40px) and the folder icon below it is larger than tab icons, so they looked
+ * cramped. Use 44px, the height Zen gives the row when expanded; the overlay copies the
+ * collapsed height, so nothing moves on hover. */
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) {
+  --zen-workspace-indicator-height: 44px !important;
+}
+
 /* Same corner rounding for tab highlights and essentials whether the sidebar is collapsed or
  * hover-expanded (Zen: 14px collapsed; the overlay uses the slighter 6px). */
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background {
