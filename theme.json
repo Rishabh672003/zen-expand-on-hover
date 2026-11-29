@@ -1,0 +1,15 @@
+{
+  "id": "zen-expand-on-hover",
+  "name": "Expand on Hover",
+  "description": "Expands the collapsed vertical sidebar as an overlay while you hover it, like Firefox's \"Expand sidebar on hover\". Uses Zen's own expanded layout, so spaces, essentials, pinned tabs and folders look exactly like the expanded sidebar.",
+  "homepage": "https://github.com/Rishabh672003/zen-expand-on-hover",
+  "version": "1.0.0",
+  "style": { "chrome": "chrome.css" },
+  "preferences": "preferences.json",
+  "scripts": {
+    "expand-on-hover.uc.js": {
+      "include": ["chrome://browser/content/browser.xhtml"]
+    }
+  },
+  "readme": "README.md"
+}

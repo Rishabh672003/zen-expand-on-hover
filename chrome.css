@@ -1,0 +1,183 @@
+/* Zen Expand on Hover
+ *
+ * While hovered, expand-on-hover.uc.js sets Zen's own [zen-sidebar-expanded] attributes plus
+ * [zen-eoh-expanded] on :root. Zen's stylesheets render the expanded sidebar (spaces, essentials,
+ * pinned tabs, folders); this file only:
+ *   1. turns it into an overlay that keeps the collapsed footprint, so the page never resizes;
+ *   2. keeps Zen's collapsed-only top-bar layout fixes active, so the URL bar and window buttons
+ *      don't move;
+ *   3. adds the background, shadow and reveal animation.
+ *
+ * Every rule also requires [zen-sidebar-expanded], so if Zen collapses the sidebar on its own
+ * the overlay rules switch off with it. Declarations are !important because mod loaders inject
+ * this as a user sheet, which otherwise loses to Zen's author styles; they only apply while the
+ * overlay is open.
+ */
+
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) {
+  --eoh-duration: 180ms; /* keep in sync with ANIMATION_MS in expand-on-hover.uc.js */
+  --eoh-overlap: calc(var(--eoh-collapsed-width) - var(--eoh-expanded-width));
+
+  /* 1. Overlay: the expanded width, minus a negative margin, still adds up to the collapsed width. */
+  & #navigator-toolbox {
+    box-sizing: border-box !important;
+    width: var(--eoh-expanded-width) !important;
+    min-width: var(--eoh-expanded-width) !important;
+    max-width: var(--eoh-expanded-width) !important;
+    position: relative !important;
+    z-index: 4 !important; /* above #zen-appcontent-wrapper (z-index 3) */
+  }
+
+  &:not([zen-right-side="true"]) #navigator-toolbox {
+    margin-right: var(--eoh-overlap) !important;
+  }
+
+  &[zen-right-side="true"] #navigator-toolbox {
+    margin-left: var(--eoh-overlap) !important;
+  }
+
+  /* Opaque, theme-matched card behind the tabs: reuse Zen's own toolbar background element. */
+  & #navigator-toolbox #titlebar {
+    position: relative !important;
+  }
+
+  & #navigator-toolbox #zen-toolbar-background {
+    display: flex !important;
+  }
+
+  /* Resizing a temporary overlay would save a new sidebar width, so hide the splitter. */
+  & #zen-sidebar-splitter {
+    display: none !important;
+  }
+
+  /* 2. Mirror Zen's collapsed-only layout fixes (zen-tabs.css "Very Special Occasions"), using
+   *    the collapsed width measured right before expanding. Without them the top toolbar would
+   *    shift. In every case the overlay starts below the top toolbar so it never covers it. */
+
+  /* Right sidebar + standard buttons  |  Left sidebar + reversed buttons */
+  &[zen-right-side="true"]:not([zen-window-buttons-reversed="true"]),
+  &:not([zen-right-side="true"])[zen-window-buttons-reversed="true"] {
+    & #navigator-toolbox {
+      margin-top: var(--zen-toolbar-height) !important;
+    }
+
+    & #zen-appcontent-wrapper {
+      overflow-x: visible !important;
+    }
+
+    & #zen-sidebar-top-buttons-customization-target {
+      padding-top: 0 !important;
+    }
+
+    /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
+    & #zen-sidebar-top-buttons:not(:has(#zen-sidebar-top-buttons-customization-target > *:not(#zen-sidebar-top-buttons-separator), .titlebar-buttonbox-container)) {
+      max-height: 0 !important;
+      min-height: 0 !important;
+      opacity: 0 !important;
+      overflow: hidden !important;
+      pointer-events: none !important;
+    }
+  }
+
+  &[zen-right-side="true"]:not([zen-window-buttons-reversed="true"]) .titlebar-buttonbox-container {
+    margin-right: calc(-1 * var(--eoh-collapsed-width)) !important;
+  }
+
+  &:not([zen-right-side="true"])[zen-window-buttons-reversed="true"] {
+    & .titlebar-buttonbox-container {
+      margin-left: calc(-1 * var(--eoh-collapsed-width) + var(--eoh-collapsed-padding)) !important;
+    }
+
+    & #zen-appcontent-navbar-container {
+      padding-right: var(--zen-element-separation) !important;
+    }
+  }
+
+  /* Left sidebar + standard buttons  |  Right sidebar + reversed buttons:
+   * Zen pads the titlebar down and stretches the nav-bar over the collapsed sidebar. We move
+   * that padding to a margin (same tab position) so the overlay doesn't cover the nav-bar. */
+  &:not([zen-right-side="true"]):not([zen-window-buttons-reversed="true"]),
+  &[zen-right-side="true"][zen-window-buttons-reversed="true"] {
+    & #navigator-toolbox {
+      margin-top: var(--zen-toolbar-height) !important;
+    }
+
+    & #nav-bar {
+      width: calc(100% + var(--eoh-collapsed-width) - var(--zen-element-separation)) !important;
+    }
+  }
+
+  &:not([zen-right-side="true"]):not([zen-window-buttons-reversed="true"]) #nav-bar {
+    margin-left: calc(-1 * var(--eoh-collapsed-width) + var(--zen-element-separation) + 4px) !important;
+  }
+
+  /* 3. Keep icons in place (default, like Firefox): pin the collapsed geometry of the rows whose
+   *    height differs between Zen's collapsed and expanded layouts, so nothing moves vertically;
+   *    only labels appear. The values are measured by the script right before expanding.
+   *    Keeping the essentials box at its collapsed size also means Zen's essentials
+   *    ResizeObserver doesn't re-pad the tab list on every hover. */
+  @media not -moz-pref("mod.expand-on-hover.zen-layout") {
+    --zen-workspace-indicator-height: var(--eoh-indicator-height) !important;
+
+    & .zen-essentials-container:not([hidden]) {
+      grid-template-columns: 1fr !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      width: var(--eoh-essentials-width) !important;
+      min-width: var(--eoh-essentials-width) !important;
+      max-width: var(--eoh-essentials-width) !important;
+      translate: var(--eoh-essentials-shift, 0px) 0 !important;
+    }
+
+    & #zen-essentials {
+      margin-left: unset !important;
+      --tab-min-height: var(--eoh-essentials-min-height) !important;
+    }
+
+    & .tabbrowser-tab:not([zen-essential]) > .tab-stack > .tab-content {
+      margin-inline-start: var(--eoh-icon-shift, 0px) !important;
+    }
+  }
+
+  /* 4. Reveal animation: clip-path only, so it repaints but never re-lays-out the tab list. */
+  @media not -moz-pref("mod.expand-on-hover.disable-animation") {
+    @media not (prefers-reduced-motion: reduce) {
+      &:not([zen-right-side="true"]) #navigator-toolbox {
+        animation: eoh-reveal-left var(--eoh-duration) ease-out !important;
+      }
+
+      &[zen-right-side="true"] #navigator-toolbox {
+        animation: eoh-reveal-right var(--eoh-duration) ease-out !important;
+      }
+
+      &[zen-eoh-closing]:not([zen-right-side="true"]) #navigator-toolbox {
+        animation: eoh-conceal-left var(--eoh-duration) ease-in forwards !important;
+      }
+
+      &[zen-eoh-closing][zen-right-side="true"] #navigator-toolbox {
+        animation: eoh-conceal-right var(--eoh-duration) ease-in forwards !important;
+      }
+    }
+  }
+}
+
+/* Clip to the collapsed strip <-> fully revealed (with room for the card's shadow). */
+@keyframes eoh-reveal-left {
+  from { clip-path: inset(0 calc(100% - var(--eoh-collapsed-width)) 0 0); }
+  to   { clip-path: inset(-50px); }
+}
+
+@keyframes eoh-reveal-right {
+  from { clip-path: inset(0 0 0 calc(100% - var(--eoh-collapsed-width))); }
+  to   { clip-path: inset(-50px); }
+}
+
+@keyframes eoh-conceal-left {
+  from { clip-path: inset(-50px); }
+  to   { clip-path: inset(0 calc(100% - var(--eoh-collapsed-width)) 0 0); }
+}
+
+@keyframes eoh-conceal-right {
+  from { clip-path: inset(-50px); }
+  to   { clip-path: inset(0 0 0 calc(100% - var(--eoh-collapsed-width))); }
+}

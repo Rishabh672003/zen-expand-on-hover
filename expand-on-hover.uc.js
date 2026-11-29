@@ -1,0 +1,331 @@
+// ==UserScript==
+// @name           Zen Expand on Hover
+// @description    Expands Zen's collapsed vertical sidebar as an overlay while hovered, like Firefox's "expand sidebar on hover".
+// @include        main
+// ==/UserScript==
+
+// How it works: instead of re-styling the collapsed sidebar, we temporarily set the same
+// attributes Zen sets for its expanded sidebar (Zen's own space-creation flow does this too),
+// so spaces, essentials, pinned tabs and folders all render with Zen's own expanded styles.
+// chrome.css then turns that expanded sidebar into an overlay so the web page never resizes.
+(() => {
+  if (window.__zenExpandOnHover || location.href !== "chrome://browser/content/browser.xhtml") {
+    return;
+  }
+  window.__zenExpandOnHover = true;
+
+  const PREF = "mod.expand-on-hover.";
+  const ANIMATION_MS = 180; // keep in sync with --eoh-duration in chrome.css
+  // Root attributes Zen sets while an interaction in the sidebar is in progress.
+  const HOLD_ATTRS = ["zen-renaming-tab", "zen-creating-workspace"];
+  // Root attributes that mean "the sidebar layout is changing under us": drop our state.
+  const RESET_ATTRS = ["zen-compact-mode", "customizing", "inDOMFullscreen"];
+
+  const root = document.documentElement;
+  let toolbox;
+  let state = "collapsed"; // collapsed | expanded | closing
+  let timer = 0;
+  let dragging = false;
+  let suppressUntilLeave = false; // set when the user toggles the sidebar while hovering
+  const openPopups = new Set();
+
+  const intPref = (name, fallback) => {
+    const v = parseInt(Services.prefs.getStringPref(PREF + name, ""), 10);
+    return Number.isFinite(v) && v >= 0 ? v : fallback;
+  };
+  const animate = () =>
+    !Services.prefs.getBoolPref(PREF + "disable-animation", false) &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function eligible() {
+    return (
+      Services.prefs.getBoolPref(PREF + "enabled", true) &&
+      Services.prefs.getBoolPref("zen.tabs.vertical", true) &&
+      !Services.prefs.getBoolPref("zen.view.sidebar-expanded", false) &&
+      !window.gZenCompactModeManager?.preference &&
+      !root.hasAttribute("customizing") &&
+      root.getAttribute("inDOMFullscreen") !== "true" &&
+      !root.hasAttribute("zen-creating-workspace")
+    );
+  }
+
+  const hovered = () => toolbox.matches(":hover");
+
+  // Things that must keep the overlay open even when the pointer is outside it.
+  function held() {
+    // Prune popups that went away without a popuphidden (e.g. removed from the DOM).
+    for (const p of openPopups) {
+      if (!p.isConnected || (p.state !== "open" && p.state !== "showing")) {
+        openPopups.delete(p);
+      }
+    }
+    return (
+      openPopups.size > 0 ||
+      dragging ||
+      gBrowser.tabContainer.hasAttribute("movingtab") ||
+      HOLD_ATTRS.some(a => root.hasAttribute(a))
+    );
+  }
+
+  function clearTimer() {
+    clearTimeout(timer);
+    timer = 0;
+  }
+
+  function setZenExpanded(on) {
+    for (const el of [root, toolbox]) {
+      on ? el.setAttribute("zen-sidebar-expanded", "true") : el.removeAttribute("zen-sidebar-expanded");
+    }
+    gBrowser.tabContainer.toggleAttribute("expanded", on);
+  }
+
+  function expand() {
+    clearTimer();
+    if (state === "expanded") {
+      return;
+    }
+    if (state === "closing") {
+      root.removeAttribute("zen-eoh-closing");
+      state = "expanded";
+      return;
+    }
+    // Something else (Zen itself) already expanded the sidebar: leave it alone.
+    if (!eligible() || root.hasAttribute("zen-sidebar-expanded")) {
+      return;
+    }
+    // Read sizes before flipping attributes (layout is clean here, so these reads are cheap),
+    // then make all writes together: one style + layout pass at the next refresh.
+    const collapsedWidth = toolbox.getBoundingClientRect().width;
+    const minWidth = parseFloat(toolbox.style.getPropertyValue("--zen-toolbox-min-width")) || 0;
+    const maxWidth = parseFloat(toolbox.style.maxWidth) || Infinity;
+    const savedWidth = parseFloat(toolbox.style.width) || 250;
+    const expandedWidth = Math.max(minWidth, Math.min(savedWidth, maxWidth), collapsedWidth);
+    const rootStyle = getComputedStyle(root);
+    const padding = rootStyle.getPropertyValue("--zen-toolbox-padding").trim() || "6px";
+    // Collapsed geometry that chrome.css pins so icons don't move ("keep icons in place").
+    const indicatorHeight = rootStyle.getPropertyValue("--zen-workspace-indicator-height").trim();
+    const essentials = [...document.querySelectorAll(".zen-essentials-container")].find(e => e.checkVisibility());
+    const essentialsRect = essentials?.getBoundingClientRect();
+    const essentialsMinHeight = essentials && getComputedStyle(essentials).getPropertyValue("--tab-min-height").trim();
+    const iconBefore = referenceIcon()?.getBoundingClientRect().x;
+
+    // Tabs and essentials get different inline padding when expanded; chrome.css shifts them
+    // back so icons stay put horizontally. (Left sidebar only: on the right the overlay grows
+    // leftwards, so x can't be preserved.)
+    const pinX = keepIconsInPlace() && root.getAttribute("zen-right-side") !== "true";
+    setVars({
+      "--eoh-collapsed-width": `${collapsedWidth}px`,
+      "--eoh-expanded-width": `${expandedWidth}px`,
+      "--eoh-collapsed-padding": padding,
+      "--eoh-indicator-height": indicatorHeight || null,
+      "--eoh-essentials-width": essentialsRect ? `${essentialsRect.width}px` : null,
+      "--eoh-essentials-min-height": essentialsMinHeight || null,
+      ...(pinX && shiftCache ? shiftVars(shiftCache) : {}),
+    });
+    root.setAttribute("zen-eoh-expanded", "true");
+    setZenExpanded(true);
+    state = "expanded";
+
+    if (!pinX) {
+      return;
+    }
+    // The horizontal drift is a property of Zen's styles, so measure it once and reuse it: a
+    // forced layout of the whole tab list on every hover would cost a frame. Later expands
+    // re-check it when the browser is idle (layout is clean then, so the read is cheap) and
+    // correct it if a theme or Zen update changed it.
+    const correct = () => {
+      if (state !== "expanded") {
+        return;
+      }
+      const icon = iconBefore !== undefined ? referenceIcon()?.getBoundingClientRect().x : undefined;
+      const ess = essentialsRect ? essentials.getBoundingClientRect().x : undefined;
+      const prev = shiftCache || { icon: 0, essentials: 0 };
+      const next = {
+        icon: icon === undefined ? prev.icon : Math.round(prev.icon + iconBefore - icon),
+        essentials: ess === undefined ? prev.essentials : Math.round(prev.essentials + essentialsRect.x - ess),
+      };
+      shiftCache = next;
+      setVars(shiftVars(next));
+    };
+    if (shiftCache) {
+      window.requestIdleCallback(correct, { timeout: 1000 });
+    } else {
+      correct();
+    }
+  }
+
+  let shiftCache = null; // { icon, essentials } px, measured on the first expand
+  const shiftVars = s => ({ "--eoh-icon-shift": `${s.icon}px`, "--eoh-essentials-shift": `${s.essentials}px` });
+
+  // Write custom properties on :root only when their value changes: any change there restyles
+  // the whole browser window. They are left in place after collapsing (the CSS that reads
+  // them is gated on [zen-eoh-expanded]), so a repeat hover usually writes nothing.
+  const currentVars = {};
+  function setVars(vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      if (currentVars[k] !== v) {
+        v ? root.style.setProperty(k, v) : root.style.removeProperty(k);
+        currentVars[k] = v;
+      }
+    }
+  }
+
+  const keepIconsInPlace = () => !Services.prefs.getBoolPref(PREF + "zen-layout", false);
+
+  // Icon of a regular (non-essential) visible tab, used to measure horizontal drift.
+  function referenceIcon() {
+    const tab = gBrowser.visibleTabs.find(t => !t.hasAttribute("zen-essential") && !t.hasAttribute("zen-empty-tab"));
+    return tab?.querySelector(".tab-icon-image") || tab?.querySelector(".tab-icon-stack");
+  }
+
+  function finishCollapse() {
+    clearTimer();
+    // Zen owns the attributes if the user pinned the sidebar open, or while it is creating a
+    // space / customizing (it restores the right state itself when those end).
+    if (!Services.prefs.getBoolPref("zen.view.sidebar-expanded", false) &&
+        !root.hasAttribute("zen-creating-workspace") &&
+        !root.hasAttribute("customizing")) {
+      setZenExpanded(false);
+    }
+    root.removeAttribute("zen-eoh-expanded");
+    root.removeAttribute("zen-eoh-closing");
+    state = "collapsed";
+  }
+
+  function collapse() {
+    clearTimer();
+    if (state !== "expanded") {
+      return;
+    }
+    if (held()) {
+      return; // re-evaluated when the hold ends
+    }
+    if (!animate()) {
+      finishCollapse();
+      return;
+    }
+    state = "closing";
+    root.setAttribute("zen-eoh-closing", "true");
+    timer = setTimeout(finishCollapse, ANIMATION_MS);
+  }
+
+  function scheduleOpen() {
+    if (suppressUntilLeave) {
+      return;
+    }
+    clearTimer();
+    if (state === "closing") {
+      expand();
+      return;
+    }
+    if (state === "collapsed") {
+      timer = setTimeout(() => hovered() && expand(), intPref("open-delay", 200));
+    }
+  }
+
+  function scheduleClose() {
+    if (state === "collapsed") {
+      clearTimer(); // cancel a pending open
+      return;
+    }
+    if (state !== "expanded" || held()) {
+      return;
+    }
+    clearTimer();
+    timer = setTimeout(() => !hovered() && collapse(), intPref("close-delay", 200));
+  }
+
+  // Called whenever something that was holding the overlay open goes away.
+  function reevaluate() {
+    if (state === "expanded" && !hovered()) {
+      scheduleClose();
+    }
+  }
+
+  function isFromToolbox(popup) {
+    const node = popup.triggerNode || popup.anchorNode;
+    return !!node && toolbox.contains(node);
+  }
+
+  function init() {
+    toolbox = document.getElementById("navigator-toolbox");
+    if (!toolbox) {
+      return;
+    }
+
+    toolbox.addEventListener("mouseenter", scheduleOpen);
+    toolbox.addEventListener("mouseleave", () => {
+      suppressUntilLeave = false;
+      scheduleClose();
+    });
+
+    // Keep open while a context menu / panel opened from the sidebar is showing.
+    window.addEventListener("popupshown", e => {
+      if (state !== "collapsed" && e.target.localName !== "tooltip" && isFromToolbox(e.target)) {
+        openPopups.add(e.target);
+      }
+    }, true);
+    window.addEventListener("popuphidden", e => {
+      if (openPopups.delete(e.target)) {
+        reevaluate();
+      }
+    }, true);
+
+    // Never change the sidebar layout in the middle of a drag (tab reordering relies on it).
+    toolbox.addEventListener("dragstart", () => { dragging = true; }, true);
+    window.addEventListener("dragend", () => {
+      if (dragging) {
+        dragging = false;
+        reevaluate();
+      }
+    }, true);
+
+    // Renaming a tab, creating a space, etc. hold the overlay open; re-check once they end.
+    const mo = new MutationObserver(reevaluate);
+    mo.observe(root, { attributes: true, attributeFilter: HOLD_ATTRS });
+    mo.observe(gBrowser.tabContainer, { attributes: true, attributeFilter: ["movingtab"] });
+
+    // Layout changed under us (sidebar pinned open, compact mode, customize, fullscreen, mod
+    // disabled...): drop our state, and don't re-open until the pointer leaves and comes back.
+    const prefObserver = {
+      observe() {
+        if (state !== "collapsed") {
+          finishCollapse();
+          suppressUntilLeave = hovered();
+        }
+      },
+    };
+    const watched = [
+      "zen.view.sidebar-expanded",
+      "zen.tabs.vertical",
+      "zen.tabs.vertical.right-side",
+      PREF + "enabled",
+    ];
+    for (const p of watched) {
+      Services.prefs.addObserver(p, prefObserver);
+    }
+    new MutationObserver(prefObserver.observe).observe(root, {
+      attributes: true,
+      attributeFilter: RESET_ATTRS,
+    });
+
+    window.addEventListener("unload", () => {
+      clearTimer();
+      for (const p of watched) {
+        Services.prefs.removeObserver(p, prefObserver);
+      }
+    }, { once: true });
+  }
+
+  if (window.gBrowserInit?.delayedStartupFinished) {
+    init();
+  } else {
+    const obs = (subject) => {
+      if (subject === window) {
+        Services.obs.removeObserver(obs, "browser-delayed-startup-finished");
+        init();
+      }
+    };
+    Services.obs.addObserver(obs, "browser-delayed-startup-finished");
+  }
+})();

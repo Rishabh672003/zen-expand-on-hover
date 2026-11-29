@@ -1,0 +1,78 @@
+"""Tiny Marionette client for chrome-context testing of a headless Zen.
+Usage: python3 mn.py <port> <script.js> [out_prefix]
+Script lines starting with directives split it into JS steps:
+  //@shot NAME   save a window screenshot to <prefix>-NAME.png
+  //@move X Y    real pointer move (updates :hover) via WebDriver actions
+Each JS step runs as an async function body; its return value is printed.
+"""
+import base64, json, socket, sys
+
+class M:
+    def __init__(self, port):
+        self.s = socket.create_connection(("127.0.0.1", port))
+        self.id = 0
+        self._recv()
+
+    def _recv(self):
+        buf = b""
+        while b":" not in buf:
+            buf += self.s.recv(1)
+        n, rest = buf.split(b":", 1)
+        n = int(n)
+        while len(rest) < n:
+            rest += self.s.recv(n - len(rest))
+        return json.loads(rest)
+
+    def cmd(self, name, params=None):
+        self.id += 1
+        data = json.dumps([0, self.id, name, params or {}]).encode()
+        self.s.sendall(str(len(data)).encode() + b":" + data)
+        r = self._recv()
+        if r[2]:
+            raise RuntimeError(f"{name}: {r[2]}")
+        return r[3]
+
+port, script = int(sys.argv[1]), open(sys.argv[2]).read()
+prefix = sys.argv[3] if len(sys.argv) > 3 else "shot"
+m = M(port)
+m.cmd("WebDriver:NewSession", {"capabilities": {}})
+m.cmd("Marionette:SetContext", {"value": "chrome"})
+
+step, n = [], 0
+def run():
+    global step, n
+    src = "\n".join(step)
+    step = []
+    if not src.strip():
+        return
+    n += 1
+    r = m.cmd("WebDriver:ExecuteAsyncScript", {
+        "script": "const done = arguments[arguments.length-1]; (async () => {" + src +
+                  "\n})().then(v => done(v === undefined ? null : v), e => done('ERR ' + e + ' ' + e.stack));",
+        "args": [], "scriptTimeout": 20000})
+    print(f"[step {n}]", json.dumps(r.get("value")))
+
+for line in script.splitlines():
+    if line.startswith("//@shot "):
+        run()
+        png = m.cmd("WebDriver:TakeScreenshot", {"full": False})["value"]
+        open(f"{prefix}-{line[8:].strip()}.png", "wb").write(base64.b64decode(png))
+        print("[shot]", line[8:].strip())
+    elif line.startswith("//@move "):
+        run()
+        x, y = map(int, line[8:].split())
+        m.cmd("WebDriver:PerformActions", {"actions": [{"type": "pointer", "id": "mouse",
+              "parameters": {"pointerType": "mouse"},
+              "actions": [{"type": "pointerMove", "x": x, "y": y, "origin": "viewport", "duration": 0}]}]})
+        print("[move]", x, y)
+    elif line.startswith("//@rclick "):
+        run()
+        x, y = map(int, line[10:].split())
+        m.cmd("WebDriver:PerformActions", {"actions": [{"type": "pointer", "id": "mouse",
+              "parameters": {"pointerType": "mouse"},
+              "actions": [{"type": "pointerMove", "x": x, "y": y, "origin": "viewport", "duration": 0},
+                          {"type": "pointerDown", "button": 2}, {"type": "pointerUp", "button": 2}]}]})
+        print("[rclick]", x, y)
+    else:
+        step.append(line)
+run()

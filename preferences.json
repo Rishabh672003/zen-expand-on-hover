@@ -1,0 +1,49 @@
+[
+  {
+    "type": "checkbox",
+    "property": "mod.expand-on-hover.enabled",
+    "label": "Expand the collapsed sidebar on hover",
+    "defaultValue": true
+  },
+  {
+    "type": "dropdown",
+    "property": "mod.expand-on-hover.open-delay",
+    "label": "Delay before expanding",
+    "defaultValue": "200",
+    "placeholder": false,
+    "options": [
+      { "value": "0", "label": "Instant" },
+      { "value": "100", "label": "100 ms" },
+      { "value": "200", "label": "200 ms (default)" },
+      { "value": "350", "label": "350 ms" },
+      { "value": "500", "label": "500 ms" },
+      { "value": "800", "label": "800 ms" }
+    ]
+  },
+  {
+    "type": "dropdown",
+    "property": "mod.expand-on-hover.close-delay",
+    "label": "Delay before collapsing",
+    "defaultValue": "200",
+    "placeholder": false,
+    "options": [
+      { "value": "0", "label": "Instant" },
+      { "value": "100", "label": "100 ms" },
+      { "value": "200", "label": "200 ms (default)" },
+      { "value": "350", "label": "350 ms" },
+      { "value": "500", "label": "500 ms" }
+    ]
+  },
+  {
+    "type": "checkbox",
+    "property": "mod.expand-on-hover.zen-layout",
+    "label": "Use Zen's expanded layout (essentials grid) instead of keeping icons in place",
+    "defaultValue": false
+  },
+  {
+    "type": "checkbox",
+    "property": "mod.expand-on-hover.disable-animation",
+    "label": "Disable the expand/collapse animation",
+    "defaultValue": false
+  }
+]

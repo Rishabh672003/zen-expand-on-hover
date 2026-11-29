@@ -1,0 +1,98 @@
+# Expand on Hover for Zen Browser
+
+Hover the collapsed vertical sidebar and it expands over the page, the way Firefox's
+"Expand sidebar on hover" does. Move away and it collapses again.
+
+- **Icons stay where they are.** Essentials, pinned tabs, tabs and the space row keep their
+  exact collapsed positions; only the labels appear. (Optionally, use Zen's own expanded layout
+  with the essentials grid instead; see Preferences.)
+- **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
+  re-laid-out on hover. The URL bar and window buttons stay where they are.
+- **Uses Zen's own styles.** While hovered, the mod sets the same attributes Zen uses for its
+  expanded sidebar, so spaces, essentials, pinned tabs, folders and the space switcher render
+  with Zen's own styling rather than a copy of it.
+- **Stays open when it should:** while a context menu or panel opened from the sidebar is
+  showing, while you drag tabs, rename a tab or folder, or create a space.
+- **Stays out of the way:** it does nothing when the sidebar is pinned open, in compact mode,
+  in customize mode, in DOM fullscreen, or with horizontal tabs. If you pin or collapse the
+  sidebar while hovering it, it hands control back to Zen and waits until the pointer leaves.
+- Left and right sidebars and both window-button layouts are supported.
+
+## Requirements
+
+Zen's built-in mod store only runs CSS, and expanding the sidebar needs a small script, so a
+JS-capable mod loader is required:
+
+- **[Sine](https://github.com/CosmoCreeper/Sine)**: enable *Allow installing unsafe JS* in
+  Sine's settings, then install this repo as a mod. `theme.json` declares the CSS, the script
+  and the preferences.
+- **fx-autoconfig**: copy `expand-on-hover.uc.js` to `chrome/JS/` and `chrome.css` to
+  `chrome/CSS/` (or `@import` it from `userChrome.css`).
+
+Tested against Zen 1.24.3b and Sine 2.3.3: installed through Sine's own `installMod()`, then
+loaded by Sine both in an open window and at browser startup.
+
+## Preferences
+
+| Pref | Default | Meaning |
+| --- | --- | --- |
+| `mod.expand-on-hover.enabled` | `true` | Turn the behaviour on or off |
+| `mod.expand-on-hover.open-delay` | `"200"` | ms the pointer must rest before expanding |
+| `mod.expand-on-hover.close-delay` | `"200"` | ms after leaving before collapsing |
+| `mod.expand-on-hover.zen-layout` | `false` | Use Zen's expanded layout (essentials grid, taller rows). Rows then move when it expands |
+| `mod.expand-on-hover.disable-animation` | `false` | Skip the reveal animation (also skipped under *reduce motion*) |
+
+Sine shows these as settings. With fx-autoconfig, set them in `about:config`. Delays are
+strings because Sine has no number preference type.
+
+## Performance
+
+Measured in headless Zen 1.24.3b (software rendering) with about 100 tabs, compared with Zen's
+own sidebar toggle button (pointer on the sidebar in both cases):
+
+| | Hover expand (this mod) | Zen's own toggle |
+| --- | --- | --- |
+| Web page resized | **never** (0 resize events, viewport width unchanged) | every time (1212 → 1086 px and back) |
+| Chrome layout time per expand | 24–38 ms | 21–40 ms |
+| Worst chrome frame on expand | 100 ms | 83–100 ms |
+| Work while idle (pointer elsewhere) | 0 reflows, 0 long frames | n/a |
+
+- It only listens for `mouseenter`/`mouseleave` on the sidebar, with no `mousemove`
+  handling or polling.
+- All writes happen in one batch, so a repeat hover costs one style and layout pass. Values
+  on `:root` are only written when they change, because any change there restyles the whole
+  window.
+- The reveal animates `clip-path`, so the tab list isn't re-laid-out on every frame.
+- With icons kept in place, the essentials box keeps its size, so Zen's essentials
+  `ResizeObserver` doesn't re-pad the tab list on every hover.
+
+## Known behaviour
+
+- The expanded width is your saved sidebar width. Resize it with the sidebar pinned open. The
+  splitter is hidden on the temporary overlay so hovering can't change your saved width.
+- With a right-side sidebar the panel grows to the left, so icons keep their vertical position
+  but not their horizontal one.
+
+## Tests
+
+`tests/` drives a headless Zen through Marionette. The tests cover:
+
+- hover timing
+- overlay geometry (page width must not change)
+- every favicon staying at the same position
+- context-menu hold and drag hold
+- pin and unpin while hovered, and compact mode
+- right-side sidebar and reversed window buttons
+- multiple spaces
+- the preferences
+- web-page and chrome performance (`p3.js`, `p7.js`, `p10.js`)
+- installing through Sine (`s1.js`, `s2.js`)
+
+```sh
+MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 zen-bin --headless --marionette --no-remote --profile <throwaway-profile> &
+# the profile's user.js needs: user_pref("marionette.port", 28555); user_pref("zen.welcome-screen.seen", true);
+for t in t1 t3 t4 t5 t6 t7; do python3 tests/mn.py 28555 tests/$t.js /tmp/$t; done
+```
+
+`t1.js` and `t7.js` load the mod from an absolute path near the top. Change it if you move the
+folder. `t4`–`t6` and the `p*` tests reuse helpers that `t1`/`p1` define, so run those first.
