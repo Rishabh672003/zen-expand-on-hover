@@ -286,16 +286,18 @@
   const tabIcons = filter => () => gBrowser.visibleTabs
     .filter(t => !t.hasAttribute("zen-essential") && !t.hasAttribute("zen-empty-tab") && filter(t))
     .map(t => t.querySelector(".tab-icon-image") || t.querySelector(".tab-icon-stack"));
-  const inFolder = t => !!t.closest("zen-folder");
+  const inSplit = t => !!t.closest("tab-group[split-view-group]");
+  const inFolder = t => !!t.closest("zen-folder") && !inSplit(t);
   const ROWS = [
     // The essentials box changes width when expanded, so align its left edge, not its centre.
     ["--eoh-essentials-shift", () => [...document.querySelectorAll(".zen-essentials-container")], { edge: true }],
     ["--eoh-essential-icon-shift", () => gBrowser.visibleTabs
       .filter(t => t.hasAttribute("zen-essential"))
       .map(t => t.querySelector(".tab-icon-image") || t.querySelector(".tab-icon-stack"))],
-    ["--eoh-icon-shift", tabIcons(t => !t.pinned && !inFolder(t))],
-    ["--eoh-pinned-shift", tabIcons(t => t.pinned && !inFolder(t))],
+    ["--eoh-icon-shift", tabIcons(t => !t.pinned && !inFolder(t) && !inSplit(t))],
+    ["--eoh-pinned-shift", tabIcons(t => t.pinned && !inFolder(t) && !inSplit(t))],
     ["--eoh-folder-tab-shift", tabIcons(inFolder)],
+    ["--eoh-split-shift", tabIcons(inSplit)],
     ["--eoh-folder-shift", () => [...toolbox.querySelectorAll("zen-folder > .tab-group-label-container > .tab-group-folder-icon")]],
     ["--eoh-indicator-shift", () => [...toolbox.querySelectorAll(".zen-current-workspace-indicator-icon")]],
     // The New Tab button can also sit at a different height in its row when expanded. Its

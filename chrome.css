@@ -96,7 +96,7 @@
 
   /* Tab highlight (current/hovered tab) while hover-expanded: slightly rounded, inset from the
    * card's edges. Only the background changes, so icons and labels stay where they are. */
-  & #navigator-toolbox .tabbrowser-tab:not([zen-essential]) > .tab-stack > .tab-background {
+  & #navigator-toolbox .tabbrowser-tab:not([zen-essential], tab-group[split-view-group] *) > .tab-stack > .tab-background {
     border-radius: var(--eoh-tab-radius) !important;
     margin-inline: var(--eoh-tab-inset) !important;
     &::before, &::after {
@@ -229,17 +229,21 @@
       --zen-folder-indent: 0px !important;
     }
 
-    /* Three mutually exclusive kinds of tab, each with its own measured shift. */
-    & #navigator-toolbox .tabbrowser-tab:not([zen-essential], [pinned], zen-folder *) > .tab-stack > .tab-content {
+    /* Four mutually exclusive kinds of tab, each with its own measured shift. */
+    & #navigator-toolbox .tabbrowser-tab:not([zen-essential], [pinned], zen-folder *, tab-group[split-view-group] *) > .tab-stack > .tab-content {
       margin-inline-start: var(--eoh-icon-shift, 0px) !important;
     }
 
-    & #navigator-toolbox .tabbrowser-tab[pinned]:not([zen-essential], zen-folder *) > .tab-stack > .tab-content {
+    & #navigator-toolbox .tabbrowser-tab[pinned]:not([zen-essential], zen-folder *, tab-group[split-view-group] *) > .tab-stack > .tab-content {
       margin-inline-start: var(--eoh-pinned-shift, 0px) !important;
     }
 
-    & #navigator-toolbox .tabbrowser-tab:is(zen-folder *):not([zen-essential]) > .tab-stack > .tab-content {
+    & #navigator-toolbox .tabbrowser-tab:is(zen-folder *):not([zen-essential], tab-group[split-view-group] *) > .tab-stack > .tab-content {
       margin-inline-start: var(--eoh-folder-tab-shift, 0px) !important;
+    }
+
+    & #navigator-toolbox tab-group[split-view-group] .tabbrowser-tab:not([zen-essential]) > .tab-stack > .tab-content {
+      margin-inline-start: var(--eoh-split-shift, 0px) !important;
     }
 
     & #navigator-toolbox zen-folder > .tab-group-label-container {
@@ -414,7 +418,7 @@
 :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox #zen-toolbar-background::after {
   border-radius: var(--eoh-card-radius) !important;
 }
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:is([visuallyselected], [multiselected="true"]) > .tab-stack > .tab-background {
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:is([visuallyselected], [multiselected="true"]):not(tab-group[split-view-group] *) > .tab-stack > .tab-background {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent), 0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab[zen-essential]:not([visuallyselected], [multiselected="true"], :hover) > .tab-stack > .tab-background {
@@ -426,7 +430,7 @@
  * to the strip's edges and to each other: 48x36 -> 42x32 (9px from the strip edges, 4px
  * between stacked tiles). Only the painted background shrinks, so the tab's size and the
  * icon position stay exactly as Zen lays them out. */
-:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background {
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:not(tab-group[split-view-group] *) > .tab-stack > .tab-background {
   /* Fixed: a % width here feeds back into the tab's own width (the tab sizes to it). */
   width: 42px !important;
   min-width: 0 !important;
@@ -439,8 +443,45 @@
 }
 /* The tab sizes to its background; pad it back to Zen's width so the click target stays the
  * same size as without the mod (only the painted tile is smaller). */
-:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:not([zen-essential]) {
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:not([zen-essential], tab-group[split-view-group] *) {
   padding-inline: 3px !important;
+}
+
+/* Split-view pairs: Zen draws the pair as one tile (its container) with the two tabs inside.
+ * The container is the tile here, sized and rounded like every other tile; the tabs inside
+ * keep Zen's layout, with corners concentric to it (6px tile - 2px inner padding = 4px). */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container {
+  border-radius: 6px !important;
+}
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] .tabbrowser-tab > .tab-stack > .tab-background {
+  border-radius: 4px !important;
+}
+/* Expanded, Zen puts the pair side by side in one row, which made every row below jump up and
+ * moved the second icon. Keep it stacked as in the collapsed strip, each tab a full row. */
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  margin-inline: var(--eoh-tab-inset) !important;
+  padding: 0 !important;
+}
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container > .tabbrowser-tab {
+  --tab-min-height: 36px !important;
+  min-height: 40px !important;
+}
+/* Zen's divider between the pair is vertical (side by side); stacked, it runs across instead. */
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container > .tabbrowser-tab:not(:last-child)::after {
+  width: auto !important;
+  height: 1px !important;
+  top: auto !important;
+  bottom: 0 !important;
+  left: 10px !important;
+  right: 10px !important;
+  transform: none !important;
+}
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container {
+  width: 42px !important;
+  min-width: 0 !important;
+  margin-inline: auto !important;
 }
 
 /* Gap above the essentials so the top tile is as far from the card's top edge as the tiles
