@@ -51,6 +51,17 @@
     display: flex !important;
   }
 
+  /* Tab highlight (current/hovered tab) while hover-expanded: square corners, inset from the
+   * card's edges. Only the background changes, so icons and labels stay where they are. */
+  & #navigator-toolbox .tabbrowser-tab:not([zen-essential]) > .tab-stack > .tab-background {
+    border-radius: 0 !important;
+    margin-inline: var(--eoh-tab-inset) !important;
+    &::before, &::after {
+      border-radius: 0 !important;
+    }
+  }
+  --eoh-tab-inset: 6px;
+
   /* Resizing a temporary overlay would save a new sidebar width, so hide the splitter. */
   & #zen-sidebar-splitter {
     display: none !important;

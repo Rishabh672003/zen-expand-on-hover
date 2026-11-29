@@ -7,6 +7,8 @@ Hover the collapsed vertical sidebar and it expands over the page, the way Firef
   New Tab button and normal tabs keep their exact collapsed positions; only the labels appear.
   (Folder contents aren't indented while hovering, since they aren't when collapsed.) (Optionally, use Zen's own expanded layout
   with the essentials grid instead; see Preferences.)
+- **Firefox-like tab highlight.** In the hover overlay the current/hovered tab's highlight has
+  square corners and sits slightly in from the card's edges.
 - **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
   re-laid-out on hover. The URL bar and window buttons stay where they are.
 - **Uses Zen's own styles.** While hovered, the mod sets the same attributes Zen uses for its

@@ -120,6 +120,12 @@
     // each back by its own amount so every icon stays put horizontally. (Left sidebar only:
     // on the right the overlay grows leftwards, so x can't be preserved.)
     const pinX = keepIconsInPlace() && root.getAttribute("zen-right-side") !== "true";
+    // Zen's collapsed tab list can sit scrolled sideways by a few px (its content is slightly
+    // wider than the strip). Widening resets that, so remember it: the shift compensates for
+    // it while expanded, and finishCollapse() puts it back so the collapsed view is unchanged.
+    const scroller = tabListScroller();
+    const scrollLeft = scroller?.scrollLeft || 0;
+    scrollState = scroller ? { scroller, left: scrollLeft } : null;
     const before = pinX ? measureRows() : [];
     setVars({
       "--eoh-collapsed-width": `${collapsedWidth}px`,
@@ -128,7 +134,7 @@
       "--eoh-indicator-height": indicatorHeight || null,
       "--eoh-essentials-width": essentialsRect ? `${essentialsRect.width}px` : null,
       "--eoh-essentials-min-height": essentialsMinHeight || null,
-      ...(pinX ? shiftVars() : {}),
+      ...(pinX ? shiftVars(scrollLeft) : {}),
     });
     root.setAttribute("zen-eoh-expanded", "true");
     setZenExpanded(true);
@@ -149,12 +155,10 @@
         if (!el.isConnected || !visible(el)) {
           continue;
         }
-        const delta = anchor
-          ? y - (el.getBoundingClientRect().y - anchor.getBoundingClientRect().y)
-          : x - el.getBoundingClientRect().x;
+        const delta = anchor ? y - (centerY(el) - centerY(anchor)) : x - centerX(el);
         shiftCache[key] = Math.round((shiftCache[key] || 0) + delta);
       }
-      setVars(shiftVars());
+      setVars(shiftVars(scrollLeft));
     };
     // First time a row kind is seen, correct right away so icons don't start out of place.
     // Either way re-check once the browser is idle: Zen sometimes nudges the layout again
@@ -185,6 +189,11 @@
   const shiftCache = {}; // var name -> px, measured on the first expand that shows that row
 
   const visible = el => el.checkVisibility() && el.getBoundingClientRect().width > 0;
+  // Centres, not edges: some icon boxes change their padding between collapsed and expanded
+  // (the New Tab "+" box is 36px wide collapsed, 16px expanded), so only the centre tracks
+  // where the visible icon actually is.
+  const centerX = el => { const r = el.getBoundingClientRect(); return r.x + r.width / 2; };
+  const centerY = el => { const r = el.getBoundingClientRect(); return r.y + r.height / 2; };
 
   // First visible reference element of each row kind, with its collapsed x position. It must
   // sit inside the collapsed strip: other spaces keep copies of these rows off-screen.
@@ -197,17 +206,29 @@
       if (!el) {
         continue;
       }
-      out.push({ key, el, x: el.getBoundingClientRect().x });
+      out.push({ key, el, x: centerX(el) });
       const anchor = opts?.yAgainst && out.find(m => m.key === opts.yAgainst)?.el;
       if (anchor) {
-        out.push({ key: `${key}-y`, el, anchor, y: el.getBoundingClientRect().y - anchor.getBoundingClientRect().y });
+        out.push({ key: `${key}-y`, el, anchor, y: centerY(el) - centerY(anchor) });
       }
     }
     return out;
   }
 
   const shiftKeys = ROWS.flatMap(([key, , opts]) => (opts?.yAgainst ? [key, `${key}-y`] : [key]));
-  const shiftVars = () => Object.fromEntries(shiftKeys.map(key => [key, `${shiftCache[key] || 0}px`]));
+  // The cache holds scroll-independent values; rows inside the tab list (everything but the
+  // essentials, horizontally) also make up for its sideways scroll at the time of this hover.
+  const scrolledRow = key => key !== "--eoh-essentials-shift" && !key.endsWith("-y");
+  const shiftVars = scrollLeft => Object.fromEntries(shiftKeys.map(key =>
+    [key, `${(shiftCache[key] || 0) - (scrolledRow(key) ? Math.round(scrollLeft) : 0)}px`]));
+
+  let scrollState = null; // { scroller, left } of the active tab list, from the last expand
+
+  // Scroll box of the active space's tab list.
+  function tabListScroller() {
+    const tab = gBrowser.visibleTabs.find(t => !t.hasAttribute("zen-essential") && visible(t));
+    return tab?.closest("arrowscrollbox")?.scrollbox || null;
+  }
 
   // Write custom properties on :root only when their value changes: any change there restyles
   // the whole browser window. They are left in place after collapsing (the CSS that reads
@@ -236,6 +257,12 @@
     root.removeAttribute("zen-eoh-expanded");
     root.removeAttribute("zen-eoh-closing");
     state = "collapsed";
+    // Put the tab list's sideways scroll back where Zen had it (widening reset it to 0), so
+    // the collapsed sidebar looks exactly as it did before hovering.
+    if (scrollState?.left && scrollState.scroller.isConnected) {
+      scrollState.scroller.scrollLeft = scrollState.left;
+    }
+    scrollState = null;
   }
 
   function collapse() {

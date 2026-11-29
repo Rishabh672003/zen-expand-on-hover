@@ -68,7 +68,7 @@ for line in script.splitlines():
         print("[shot]", line[8:].strip())
     elif line.startswith("//@move "):
         run()
-        x, y = map(int, line[8:].split())
+        x, y = coords(line[8:])
         m.cmd("WebDriver:PerformActions", {"actions": [{"type": "pointer", "id": "mouse",
               "parameters": {"pointerType": "mouse"},
               "actions": [{"type": "pointerMove", "x": x, "y": y, "origin": "viewport", "duration": 0}]}]})

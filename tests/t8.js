@@ -26,7 +26,8 @@ if (!d.querySelector("zen-folder")) {
 }
 win.__t.rows = () => {
   const tb = d.getElementById("navigator-toolbox");
-  const r = el => { const b = el.getBoundingClientRect(); return `${Math.round(b.x)},${Math.round(b.y)}`; };
+  // icon centres (what the user sees), not box edges: some boxes change padding when expanded
+  const r = el => { const b = el.getBoundingClientRect(); return `${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}`; };
   const onStrip = el => { const b = el.getBoundingClientRect(); return el.checkVisibility() && b.width > 0 && b.x >= 0 && b.x < 60; };
   const out = [];
   for (const t of g.visibleTabs) { const i = t.querySelector(".tab-icon-image"); if (i && onStrip(i)) out.push((t.hasAttribute("zen-essential") ? "E" : t.closest("zen-folder") ? "F-child" : t.pinned ? "P" : "T") + "@" + r(i)); }
