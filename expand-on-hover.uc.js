@@ -345,6 +345,27 @@
     return !!node && toolbox.contains(node);
   }
 
+  // Zen bug: opening the space-icon picker (clicking the space's letter, which the overlay
+  // keeps visible) clears the letter, and closing the picker without choosing an icon never
+  // puts it back, leaving an empty space row. Ask Zen to redraw any row left like that.
+  function repairSpaceIndicators() {
+    for (const icon of document.querySelectorAll(".zen-current-workspace-indicator-icon")) {
+      if (icon.hasAttribute("no-icon") || icon.childNodes.length || icon.textContent) {
+        continue;
+      }
+      const indicator = icon.closest(".zen-current-workspace-indicator");
+      const id = icon.closest("zen-workspace")?.id;
+      const space = id && window.gZenWorkspaces?.getWorkspaceFromId?.(id);
+      if (indicator && space) {
+        try {
+          gZenWorkspaces.updateWorkspaceIndicator(space, indicator);
+        } catch (e) {
+          console.warn("[expand-on-hover] could not redraw space row", e);
+        }
+      }
+    }
+  }
+
   function init() {
     toolbox = document.getElementById("navigator-toolbox");
     if (!toolbox) {
@@ -367,6 +388,7 @@
       if (openPopups.delete(e.target)) {
         reevaluate();
       }
+      repairSpaceIndicators();
     }, true);
 
     // Never change the sidebar layout in the middle of a drag (tab reordering relies on it).
@@ -385,6 +407,8 @@
 
     // Layout changed under us (sidebar pinned open, compact mode, customize, fullscreen, mod
     // disabled...): drop our state, and don't re-open until the pointer leaves and comes back.
+    repairSpaceIndicators(); // in case a row was already left empty before the mod loaded
+
     // [zen-eoh-enabled] lets chrome.css adjust the collapsed strip only while the mod is on.
     const syncEnabled = () => root.toggleAttribute("zen-eoh-enabled", Services.prefs.getBoolPref(PREF + "enabled", true));
     syncEnabled();
