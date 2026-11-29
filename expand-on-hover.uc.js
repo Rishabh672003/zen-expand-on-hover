@@ -438,8 +438,11 @@
     // disabled...): drop our state, and don't re-open until the pointer leaves and comes back.
     repairSpaceIndicators(); // in case a row was already left empty before the mod loaded
 
-    // [zen-eoh-enabled] lets chrome.css adjust the collapsed strip only while the mod is on.
-    const syncEnabled = () => root.toggleAttribute("zen-eoh-enabled", Services.prefs.getBoolPref(PREF + "enabled", true));
+    // [zen-eoh-disabled] tells chrome.css the mod is switched off, so it leaves the collapsed
+    // strip to Zen. (Marking "off" rather than "on" keeps the CSS working even when the
+    // stylesheet updated but this script hasn't reloaded yet, e.g. before a restart.)
+    root.removeAttribute("zen-eoh-enabled"); // set by versions 1.7.2-1.7.6
+    const syncEnabled = () => root.toggleAttribute("zen-eoh-disabled", !Services.prefs.getBoolPref(PREF + "enabled", true));
     syncEnabled();
     const prefObserver = {
       observe() {

@@ -369,14 +369,14 @@
 /* Collapsed strip: Zen shows a small "×" badge on a tab's corner while it's hovered, so it
  * flashed during the delay before the overlay opens. Firefox's collapsed sidebar has none, and
  * tabs are closed from the overlay instead. Only while the mod is enabled. */
-:root[zen-eoh-enabled]:not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
   display: none !important;
 }
 
 /* Collapsed strip: hovering the space row makes Zen swap the letter for its "…" space-menu
  * button, which flashed during the delay before the overlay opens. Keep the letter; the menu
  * is on the overlay's space row (and right-click). Zen's own behaviour while the menu is open. */
-:root[zen-eoh-enabled]:not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .zen-current-workspace-indicator:not([open="true"]) {
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .zen-current-workspace-indicator:not([open="true"]) {
   & .zen-current-workspace-indicator-icon {
     display: flex !important;
   }
