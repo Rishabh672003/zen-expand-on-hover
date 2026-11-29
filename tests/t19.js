@@ -20,5 +20,13 @@ for (const kind of ["normal", "essential"]) {
   const ranges = []; for (const x of misses) { const last = ranges.at(-1); if (last && x === last[1] + 1) last[1] = x; else ranges.push([x, x]); }
   out[kind] = { tabX: [Math.round(r.x), Math.round(r.right)], card: [Math.round(tbr.x), Math.round(tbr.right)], deadZones: ranges.map(([a, b]) => a === b ? `${a}` : `${a}-${b}`) };
 }
+{
+  const nt = [...d.querySelectorAll("zen-workspace[active] #tabs-newtab-button")][0];
+  const r = nt.getBoundingClientRect();
+  const y = r.y + r.height / 2;
+  const misses = [];
+  for (let x = Math.ceil(tbr.x); x < tbr.right; x++) if (!d.elementFromPoint(x, y)?.closest?.("#tabs-newtab-button")) misses.push(x);
+  out.newtab = { x: [Math.round(r.x), Math.round(r.right)], deadZones: misses.length ? `${misses[0]}..${misses.at(-1)} (${misses.length}px)` : [] };
+}
 return out;
 //@move 900 600
