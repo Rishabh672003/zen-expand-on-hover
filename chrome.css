@@ -345,6 +345,13 @@
   to   { transform: translateX(calc(-1 * var(--eoh-edge-from))); }
 }
 
+/* Collapsed sidebar: Zen dims the space row (its letter/icon) to 40%, which can read as an
+ * empty gap on dark themes, and made it jump to full brightness whenever the hover overlay
+ * opened. Show it at full strength, like the overlay does. */
+:root:not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .zen-current-workspace-indicator {
+  opacity: 1 !important;
+}
+
 /* No "press" shrink when clicking a tab (Zen scales tabs, their buttons and the New Tab
  * button down while pressed). Applies to the sidebar whether collapsed or hover-expanded;
  * only the pressed state is touched, so Zen's other tab animations still run. */
