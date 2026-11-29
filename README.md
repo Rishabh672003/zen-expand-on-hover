@@ -71,10 +71,12 @@ own sidebar toggle button (pointer on the sidebar in both cases):
 - All writes happen in one batch, so a repeat hover costs one style and layout pass. Values
   on `:root` are only written when they change, because any change there restyles the whole
   window.
-- The reveal uses only `transform` and `opacity`, which the compositor runs off the main
-  thread, so it stays smooth even while Zen lays out a long tab list. The sidebar clips its
-  content and slides while the content counter-slides by the same amount, so the clipping
-  edge sweeps open while every icon stays still; labels fade in as the edge passes.
+- The reveal is exactly two `transform` animations, which the compositor runs off the main
+  thread, so it stays smooth even while Zen lays out a long tab list or the CPU is busy. The
+  sidebar clips its content and slides while the content counter-slides by the same amount,
+  so the clipping edge sweeps open, uncovering the titles, while every icon stays still. With
+  100 tabs on one busy CPU core this halved the main-thread work per open compared to v1.6
+  (which also faded every title and set off ~200 of Zen's own transitions).
 - With icons kept in place, the essentials box keeps its size, so Zen's essentials
   `ResizeObserver` doesn't re-pad the tab list on every hover.
 
