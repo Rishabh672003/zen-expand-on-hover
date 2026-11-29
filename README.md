@@ -3,8 +3,9 @@
 Hover the collapsed vertical sidebar and it expands over the page, the way Firefox's
 "Expand sidebar on hover" does. Move away and it collapses again.
 
-- **Icons stay where they are.** Essentials, pinned tabs, tabs and the space row keep their
-  exact collapsed positions; only the labels appear. (Optionally, use Zen's own expanded layout
+- **Icons stay where they are.** Essentials, folders, tabs inside folders, pinned tabs, the
+  New Tab button and normal tabs keep their exact collapsed positions; only the labels appear.
+  (Folder contents aren't indented while hovering, since they aren't when collapsed.) (Optionally, use Zen's own expanded layout
   with the essentials grid instead; see Preferences.)
 - **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
   re-laid-out on hover. The URL bar and window buttons stay where they are.

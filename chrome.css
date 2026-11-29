@@ -135,8 +135,32 @@
       --tab-min-height: var(--eoh-essentials-min-height) !important;
     }
 
-    & .tabbrowser-tab:not([zen-essential]) > .tab-stack > .tab-content {
+    /* Collapsed folders' children aren't indented, so don't indent them here either (icons
+     * would move otherwise). Zen also sets this variable from JS; !important wins over it. */
+    & #navigator-toolbox :is(zen-folder, zen-folder > .tab-group-container > *) {
+      --zen-folder-indent: 0px !important;
+    }
+
+    /* Three mutually exclusive kinds of tab, each with its own measured shift. */
+    & #navigator-toolbox .tabbrowser-tab:not([zen-essential], [pinned], zen-folder *) > .tab-stack > .tab-content {
       margin-inline-start: var(--eoh-icon-shift, 0px) !important;
+    }
+
+    & #navigator-toolbox .tabbrowser-tab[pinned]:not([zen-essential], zen-folder *) > .tab-stack > .tab-content {
+      margin-inline-start: var(--eoh-pinned-shift, 0px) !important;
+    }
+
+    & #navigator-toolbox .tabbrowser-tab:is(zen-folder *):not([zen-essential]) > .tab-stack > .tab-content {
+      margin-inline-start: var(--eoh-folder-tab-shift, 0px) !important;
+    }
+
+    & #navigator-toolbox zen-folder > .tab-group-label-container {
+      margin-inline-start: var(--eoh-folder-shift, 0px) !important;
+    }
+
+    & #navigator-toolbox #tabs-newtab-button {
+      margin-inline-start: var(--eoh-newtab-shift, 0px) !important;
+      translate: 0 var(--eoh-newtab-shift-y, 0px) !important;
     }
   }
 

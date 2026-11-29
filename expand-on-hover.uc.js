@@ -107,12 +107,12 @@
     const essentials = [...document.querySelectorAll(".zen-essentials-container")].find(e => e.checkVisibility());
     const essentialsRect = essentials?.getBoundingClientRect();
     const essentialsMinHeight = essentials && getComputedStyle(essentials).getPropertyValue("--tab-min-height").trim();
-    const iconBefore = referenceIcon()?.getBoundingClientRect().x;
 
-    // Tabs and essentials get different inline padding when expanded; chrome.css shifts them
-    // back so icons stay put horizontally. (Left sidebar only: on the right the overlay grows
-    // leftwards, so x can't be preserved.)
+    // Each kind of row gets different inline padding/offsets when expanded; chrome.css shifts
+    // each back by its own amount so every icon stays put horizontally. (Left sidebar only:
+    // on the right the overlay grows leftwards, so x can't be preserved.)
     const pinX = keepIconsInPlace() && root.getAttribute("zen-right-side") !== "true";
+    const before = pinX ? measureRows() : [];
     setVars({
       "--eoh-collapsed-width": `${collapsedWidth}px`,
       "--eoh-expanded-width": `${expandedWidth}px`,
@@ -120,7 +120,7 @@
       "--eoh-indicator-height": indicatorHeight || null,
       "--eoh-essentials-width": essentialsRect ? `${essentialsRect.width}px` : null,
       "--eoh-essentials-min-height": essentialsMinHeight || null,
-      ...(pinX && shiftCache ? shiftVars(shiftCache) : {}),
+      ...(pinX ? shiftVars() : {}),
     });
     root.setAttribute("zen-eoh-expanded", "true");
     setZenExpanded(true);
@@ -129,33 +129,75 @@
     if (!pinX) {
       return;
     }
-    // The horizontal drift is a property of Zen's styles, so measure it once and reuse it: a
-    // forced layout of the whole tab list on every hover would cost a frame. Later expands
-    // re-check it when the browser is idle (layout is clean then, so the read is cheap) and
-    // correct it if a theme or Zen update changed it.
+    // The drift is a property of Zen's styles, so measure it once and reuse it: a forced
+    // layout of the whole tab list on every hover would cost a frame. Later expands re-check
+    // it when the browser is idle (layout is clean then, so the read is cheap) and correct it
+    // if a theme, Zen update or a newly visible kind of row changed it.
     const correct = () => {
       if (state !== "expanded") {
         return;
       }
-      const icon = iconBefore !== undefined ? referenceIcon()?.getBoundingClientRect().x : undefined;
-      const ess = essentialsRect ? essentials.getBoundingClientRect().x : undefined;
-      const prev = shiftCache || { icon: 0, essentials: 0 };
-      const next = {
-        icon: icon === undefined ? prev.icon : Math.round(prev.icon + iconBefore - icon),
-        essentials: ess === undefined ? prev.essentials : Math.round(prev.essentials + essentialsRect.x - ess),
-      };
-      shiftCache = next;
-      setVars(shiftVars(next));
+      for (const { key, el, x, anchor, y } of before) {
+        if (!el.isConnected || !visible(el)) {
+          continue;
+        }
+        const delta = anchor
+          ? y - (el.getBoundingClientRect().y - anchor.getBoundingClientRect().y)
+          : x - el.getBoundingClientRect().x;
+        shiftCache[key] = Math.round((shiftCache[key] || 0) + delta);
+      }
+      setVars(shiftVars());
     };
-    if (shiftCache) {
+    if (before.every(({ key }) => key in shiftCache)) {
       window.requestIdleCallback(correct, { timeout: 1000 });
     } else {
       correct();
     }
   }
 
-  let shiftCache = null; // { icon, essentials } px, measured on the first expand
-  const shiftVars = s => ({ "--eoh-icon-shift": `${s.icon}px`, "--eoh-essentials-shift": `${s.essentials}px` });
+  // Rows whose icons must not move, each with a reference element measured before and after
+  // expanding. chrome.css applies the matching variable to every row of that kind.
+  // (Zen's collapsed layout doesn't line these kinds up with each other, so each gets its own.)
+  const tabIcons = filter => () => gBrowser.visibleTabs
+    .filter(t => !t.hasAttribute("zen-essential") && !t.hasAttribute("zen-empty-tab") && filter(t))
+    .map(t => t.querySelector(".tab-icon-image") || t.querySelector(".tab-icon-stack"));
+  const inFolder = t => !!t.closest("zen-folder");
+  const ROWS = [
+    ["--eoh-essentials-shift", () => [...document.querySelectorAll(".zen-essentials-container")]],
+    ["--eoh-icon-shift", tabIcons(t => !t.pinned && !inFolder(t))],
+    ["--eoh-pinned-shift", tabIcons(t => t.pinned && !inFolder(t))],
+    ["--eoh-folder-tab-shift", tabIcons(inFolder)],
+    ["--eoh-folder-shift", () => [...toolbox.querySelectorAll("zen-folder > .tab-group-label-container > .tab-group-folder-icon")]],
+    // The New Tab button can also sit at a different height in its row when expanded. Its
+    // vertical drift is measured against a regular tab icon, so scrolling can't skew it.
+    ["--eoh-newtab-shift", () => [...toolbox.querySelectorAll("#tabs-newtab-button > .toolbarbutton-icon")], { yAgainst: "--eoh-icon-shift" }],
+  ];
+  const shiftCache = {}; // var name -> px, measured on the first expand that shows that row
+
+  const visible = el => el.checkVisibility() && el.getBoundingClientRect().width > 0;
+
+  // First visible reference element of each row kind, with its collapsed x position. It must
+  // sit inside the collapsed strip: other spaces keep copies of these rows off-screen.
+  function measureRows() {
+    const strip = toolbox.getBoundingClientRect();
+    const onStrip = e => { const r = e.getBoundingClientRect(); return r.x >= strip.x - 1 && r.right <= strip.right + 1; };
+    const out = [];
+    for (const [key, find, opts] of ROWS) {
+      const el = find().find(e => e && visible(e) && onStrip(e));
+      if (!el) {
+        continue;
+      }
+      out.push({ key, el, x: el.getBoundingClientRect().x });
+      const anchor = opts?.yAgainst && out.find(m => m.key === opts.yAgainst)?.el;
+      if (anchor) {
+        out.push({ key: `${key}-y`, el, anchor, y: el.getBoundingClientRect().y - anchor.getBoundingClientRect().y });
+      }
+    }
+    return out;
+  }
+
+  const shiftKeys = ROWS.flatMap(([key, , opts]) => (opts?.yAgainst ? [key, `${key}-y`] : [key]));
+  const shiftVars = () => Object.fromEntries(shiftKeys.map(key => [key, `${shiftCache[key] || 0}px`]));
 
   // Write custom properties on :root only when their value changes: any change there restyles
   // the whole browser window. They are left in place after collapsing (the CSS that reads
@@ -171,12 +213,6 @@
   }
 
   const keepIconsInPlace = () => !Services.prefs.getBoolPref(PREF + "zen-layout", false);
-
-  // Icon of a regular (non-essential) visible tab, used to measure horizontal drift.
-  function referenceIcon() {
-    const tab = gBrowser.visibleTabs.find(t => !t.hasAttribute("zen-essential") && !t.hasAttribute("zen-empty-tab"));
-    return tab?.querySelector(".tab-icon-image") || tab?.querySelector(".tab-icon-stack");
-  }
 
   function finishCollapse() {
     clearTimer();
