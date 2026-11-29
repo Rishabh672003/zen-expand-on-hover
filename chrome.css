@@ -405,6 +405,14 @@
   border-radius: 6px !important;
 }
 
+/* Zen bug: toasts ("Copied current URL!" etc.) live inside the web-content area, which is
+ * stacked below the top toolbar, so toolbar buttons drew over them. Lift the content area
+ * above the toolbar only while a toast is showing (nothing else overlaps there; in compact
+ * mode the toolbar must otherwise stay on top of the page). */
+:root:has(#zen-toast-container > *) #zen-tabbox-wrapper {
+  z-index: 2 !important;
+}
+
 /* No "press" shrink when clicking a tab (Zen scales tabs, their buttons and the New Tab
  * button down while pressed). Applies to the sidebar whether collapsed or hover-expanded;
  * only the pressed state is touched, so Zen's other tab animations still run. */
