@@ -81,5 +81,17 @@
     "property": "mod.expand-on-hover.disable-animation",
     "label": "Disable the expand/collapse animation",
     "defaultValue": false
+  },
+  {
+    "type": "checkbox",
+    "property": "mod.expand-on-hover.library-float",
+    "label": "Zen Library floats over the page instead of pushing it aside",
+    "defaultValue": false
+  },
+  {
+    "type": "checkbox",
+    "property": "mod.expand-on-hover.library-right",
+    "label": "Floating Library opens from the right (needs the option above)",
+    "defaultValue": false
   }
 ]

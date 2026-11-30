@@ -50,6 +50,8 @@ loaded by Sine both in an open window and at browser startup.
 | `mod.expand-on-hover.zen-layout` | `false` | Use Zen's expanded layout (essentials grid, taller rows). Rows then move when it expands |
 | `mod.expand-on-hover.keep-click-animation` | `false` | Keep Zen's shrink animation when clicking a tab |
 | `mod.expand-on-hover.disable-animation` | `false` | Skip the reveal animation (also skipped under *reduce motion*) |
+| `mod.expand-on-hover.library-float` | `false` | Zen's Library floats over the page (covering its left part) instead of sliding the page right, which pushes its right part off-screen |
+| `mod.expand-on-hover.library-right` | `false` | With `library-float`: the Library slides in from the right edge (sidebar on the left stays visible) |
 
 Sine shows these as settings. With fx-autoconfig, set them in `about:config`. Delays are
 strings because Sine has no number preference type.

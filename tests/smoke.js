@@ -15,6 +15,11 @@ for (const [dir, js, name] of [["/projects/zen-firefox-themes/", "firefox-themes
   }
 }
 await new Promise(r => w.setTimeout(r, 1500));
+// Start from a closed Library (the mod deliberately doesn't expand while it's open).
+if (d.querySelector("zen-library[open]")) {
+  d.getElementById("cmd_zenToggleLibrary").doCommand();
+  await new Promise(r => w.setTimeout(r, 1200));
+}
 const box = e => e.getBoundingClientRect();
 const icons = () => [...d.querySelectorAll(".tabbrowser-tab")].filter(t => t.checkVisibility()).slice(0, 6)
   .map(t => (t.querySelector(".tab-icon-image") || t.querySelector(".tab-icon-stack")))

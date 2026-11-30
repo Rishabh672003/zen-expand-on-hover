@@ -106,6 +106,7 @@
     }
     customElements.whenDefined("zen-library").then(Lib => {
       collapseNow(); // the first open defines the element just before animating
+      mirrorLibraryProgress(Lib);
       for (const name of ["animateProgress", "startSwipe"]) {
         const original = Lib[name];
         if (typeof original !== "function" || original.__eohWrapped) {
@@ -122,6 +123,29 @@
         Lib[name] = wrapped;
       }
     });
+  }
+
+  // Option "Library opens from the right" (with "Library floats"): Zen always slides the
+  // Library in from the sidebar's side, with an inline transform per animation frame. Copy
+  // its open progress (0..1) into --eoh-library-progress so chrome.css can slide it in from
+  // the right instead. If Zen changes this setter, the option just does nothing.
+  function mirrorLibraryProgress(Lib) {
+    const desc = Object.getOwnPropertyDescriptor(Lib.prototype, "openProgress");
+    if (!desc?.set || !desc.get || desc.set.__eohWrapped) {
+      return;
+    }
+    const copy = guard((el, value) => {
+      const v = Number(value);
+      if (Number.isFinite(v)) {
+        el.style.setProperty("--eoh-library-progress", String(Math.min(1, Math.max(0, v))));
+      }
+    });
+    const set = function (value) {
+      desc.set.call(this, value);
+      copy(this, value);
+    };
+    set.__eohWrapped = true;
+    Object.defineProperty(Lib.prototype, "openProgress", { ...desc, set });
   }
 
   const hovered = () => toolbox.matches(":hover");

@@ -85,6 +85,14 @@
   & #navigator-toolbox .tabbrowser-tab:not(:hover, [multiselected][selected]) > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
     visibility: hidden !important;
   }
+  /* That slot left an empty strip at the end of every row, so let the title run under it and
+   * fade out beneath the "×" only while the button shows. */
+  & #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+    margin-inline-start: -24px !important;
+  }
+  & #navigator-toolbox .tabbrowser-tab:is(:hover, [multiselected][selected]) > .tab-stack > .tab-content > .tab-label-container {
+    mask-image: linear-gradient(to left, transparent 22px, black 44px) !important;
+  }
 
   /* ...except the pinned/regular separator row (line + "Clear"), which isn't a tab. */
   & #navigator-toolbox .pinned-tabs-container-separator {
@@ -196,6 +204,14 @@
       min-width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
       max-width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
       translate: var(--eoh-essentials-shift, 0px) 0 !important;
+      /* Zen clips this row; that cut off the invisible far-left click strip (see the essential
+       * ::before rule further down). Don't make this row positioned: Zen's layout then pushed
+       * every row below it down by one row. */
+      overflow: visible !important;
+    }
+    /* (see the essential-tab ::before rule after this block for the far-left click area) */
+    & #navigator-toolbox .tabbrowser-tab[zen-essential] {
+      position: relative !important;
     }
 
     & #navigator-toolbox .tabbrowser-tab[zen-essential] > .tab-stack > .tab-content {
@@ -502,5 +518,84 @@
   #navigator-toolbox :is(.tabbrowser-tab, .tabbrowser-tab .tab-content > *, #tabs-newtab-button):active,
   #navigator-toolbox #tabs-newtab-button[open] {
     scale: none !important;
+  }
+}
+
+/* Far-left click on an essential in the overlay: at fractional scaling (e.g. 1.13x) the tile
+ * starts a fraction of a pixel in from the window edge, so the first pixel column missed it.
+ * An invisible strip reaching a few px further left counts as part of the tile. */
+@media not -moz-pref("mod.expand-on-hover.zen-layout") {
+  :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab[zen-essential]::before {
+    content: "" !important;
+    position: absolute !important;
+    inset-block: 0 !important;
+    inset-inline-start: -8px !important;
+    width: 8px !important;
+  }
+}
+
+/* Zen bug: with the top toolbar spanning the window (it starts above the sidebar), opening the
+ * Library slides the toolbar right by (library width - sidebar width), which leaves its left
+ * end (back/forward/reload) inside the see-through Library, drawn over its header. Start the
+ * Library below the toolbar instead (pushing or floating), so the two never overlap. */
+:root:not([zen-compact-mode="true"]):has(#zen-appcontent-navbar-container #nav-bar) zen-library {
+  top: var(--zen-toolbar-height, 0px) !important;
+}
+
+/* Option: Zen's Library floats over the page instead of sliding it aside. Zen moves the page
+ * (and the toasts inside it) with inline transforms while the Library is open; cancel them, and
+ * give the Library a solid background and an edge, since the page now lies under it. */
+@media -moz-pref("mod.expand-on-hover.library-float") {
+  #browser:has(> zen-library[open]) > #zen-appcontent-wrapper,
+  #browser:has(> zen-library[open]) #zen-toast-container {
+    transform: none !important;
+  }
+  zen-library[open] {
+    background: var(--zen-main-browser-background) !important;
+    box-shadow: inset -1px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
+  }
+  :root[zen-right-side="true"] zen-library[open] {
+    box-shadow: inset 1px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
+  }
+  /* Option: the floating Library opens from the right (sidebar on the left). The script copies
+   * Zen's open progress into --eoh-library-progress; slide by it from the right edge instead of
+   * Zen's slide from the left, mirror the Library's layout (as Zen does for a right sidebar),
+   * and keep the sidebar visible: Zen fades it out because the Library normally covers it. */
+  @media -moz-pref("mod.expand-on-hover.library-right") {
+    :root:not([zen-right-side="true"]) zen-library {
+      left: auto !important;
+      right: 0 !important;
+      transform: translateX(calc(100% * (1 - var(--eoh-library-progress, 0)))) !important;
+
+      & #zen-library-panel {
+        flex-direction: row-reverse !important;
+      }
+      & #zen-library-side {
+        background: linear-gradient(to left, transparent, rgba(255, 255, 255, 0.08)) !important;
+        box-shadow: -9px 0 17px rgba(0, 0, 0, 0.04) !important;
+      }
+      & #zen-library-footer {
+        flex-direction: row-reverse !important;
+      }
+      & #zen-library-footer toolbarbutton:first-child {
+        rotate: 180deg !important;
+      }
+    }
+    :root:not([zen-right-side="true"]) zen-library[open] {
+      box-shadow: inset 1px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
+    }
+    :root:not([zen-right-side="true"]) #browser:has(> zen-library[open]) #navigator-toolbox {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+
+  /* With the Firefox Themes mod: the theme's images too, lined up with the rest of the window. */
+  :root[zen-ff-theme-has~="images"] zen-library[open] {
+    background-color: var(--zft-frame, transparent) !important;
+    background-image: var(--zft-images) !important;
+    background-repeat: var(--zft-images-repeat) !important;
+    background-position: var(--zft-images-position) !important;
+    background-attachment: fixed !important;
   }
 }
