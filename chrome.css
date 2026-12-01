@@ -57,6 +57,17 @@
   }
   --eoh-card-radius: 0;
 
+  /* Bottom buttons: Zen stacks them in a column when collapsed and puts them in one row when
+   * expanded, which would give the tab list above extra height on every hover (and pull a list
+   * scrolled to its end down by that much). Keep the bar's collapsed height (measured by the
+   * script) so the tab list never changes size, with the row at its top: the Library button
+   * (the column's first) stays exactly where it was, and the spare height ends up at the
+   * panel's bottom edge, not as a gap between the tabs and the buttons. */
+  & #zen-sidebar-foot-buttons {
+    min-height: var(--eoh-foot-height, auto) !important;
+    align-items: flex-start !important;
+  }
+
   /* Rows reach both edges of the card, so the far left/right of a row is clickable too.
    * (The scrollbar gutter is removed by the script: a user sheet can't reach it via ::part.) */
   & #navigator-toolbox .zen-workspace-tabs-section:not(.zen-current-workspace-indicator, .zen-essentials-container) {
@@ -501,6 +512,106 @@
  * nothing moves vertically when the overlay opens. */
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox #zen-essentials {
   margin-top: calc(4px + var(--zen-toolbox-padding, 5px)) !important;
+}
+
+/* New Tab "+" always reachable, the way Firefox's vertical tabs work: while the tabs fit it sits
+ * right after the last tab; once they overflow it stays pinned to the list's edge and the tabs
+ * scroll behind it (Firefox swaps to a second, fixed button below the list; a sticky row gives the
+ * same result without moving Zen's elements). Collapsed and expanded alike.
+ * - "+" at the bottom (zen.view.show-newtab-button-top off): pinned to the bottom edge.
+ * - "+" at the top (Zen's default: it's the list's first row and new tabs open at the top):
+ *   pinned to the top edge, like Chrome's and Edge's vertical tabs.
+ * Zen also lets an overflowing list scroll ~3 tabs past its end into empty space (padding on the
+ * scroll box); the script trims it and marks the list [eoh-no-overscroll]. A sticky edge is
+ * measured inside that padding, so where it's still there (script not loaded yet) the bottom
+ * offset cancels it instead. The scroll margin keeps a tab scrolled into view (e.g. a new one)
+ * from landing behind the pinned row. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox {
+  & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
+    position: sticky !important;
+    z-index: 2 !important;
+    /* Opaque, so tabs scrolling under it are hidden, but showing exactly what's behind it: a
+     * live copy of the window background (Zen's colour or gradient, a theme's images, animated
+     * ones too). The script sets its position and size inline so it lines up with the window
+     * (background-attachment: fixed can't: Zen transforms each space's container). */
+    background-image: -moz-element(#zen-browser-background) !important;
+    background-repeat: no-repeat !important;
+    /* Hover overlay: its card can't be copied (Gecko renders nothing for #zen-toolbar-background),
+     * so paint what Zen paints on it, the toolbar background (Zen sets it inline on the card; the
+     * script copies it to --eoh-card-bg and lines it up with the card). It's a colour or a
+     * gradient: whichever of these two declarations doesn't fit it drops out. Theme images
+     * (Firefox Themes mod) are painted on the card and the window background alike, so with
+     * those the window copy above is exact and stays. */
+    :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-ff-theme-has~="images"]) & {
+      background-color: var(--eoh-card-bg, var(--zen-main-browser-background-toolbar)) !important;
+      background-image: var(--eoh-card-bg, var(--zen-main-browser-background-toolbar)) !important;
+    }
+    /* While a tab is dragged, let the row scroll with the list as Zen expects: Zen keeps the
+     * dragged tab under the pointer above everything and works out the drop position from the
+     * row's place at the list's end (hovering the row = "drop after the last tab"). Pinned, the
+     * row sat over other tabs, so drops landed in odd places. It pins again after the drop. */
+    #tabbrowser-tabs[movingtab] & {
+      position: relative !important;
+      z-index: auto !important;
+    }
+  }
+  @media -moz-pref("zen.view.show-newtab-button-top") {
+    & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
+      top: 0 !important;
+    }
+    & .zen-workspace-normal-tabs-section .tabbrowser-tab {
+      scroll-margin-block-start: 44px !important;
+    }
+    /* Zen's "scroll to current tab" pill (expanded sidebar) would cover the pinned "+". */
+    & .zen-workspace-scroll-to-tab[direction="up"] {
+      top: calc(var(--zen-scroll-to-tab-top, 0px) + 8px + 40px) !important;
+    }
+  }
+}
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox {
+ @media not -moz-pref("zen.view.show-newtab-button-top") {
+  /* (Zen's padding expression, inlined: its variables must resolve on the row itself.) */
+  & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
+    bottom: calc(-1 * (var(--tab-min-height) * 3 + var(--tab-margin-block) * 4)) !important;
+  }
+  & .workspace-arrowscrollbox[eoh-no-overscroll] > .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
+    bottom: 0 !important;
+  }
+  & .zen-workspace-normal-tabs-section .tabbrowser-tab {
+    scroll-margin-block-end: 44px !important;
+  }
+  /* Zen's media card floats ~23px up over the bottom of the tab list (its toolbar box is shorter
+   * than the card), so keep the pinned "+" (and tabs scrolled into view) clear of it. The row
+   * grows 30px at the bottom instead of being lifted, so its opaque background also covers the
+   * strip between the "+" and the card, where tabs scrolling past would otherwise show. Only
+   * while a card is actually showing (the bar can be up with all its cards hidden). */
+  :root:has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden]))[zen-sidebar-expanded="true"] & {
+    & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
+      /* A border, not padding: the background paints under it, and the button (centred in the
+       * row's content box) doesn't move down. */
+      border-bottom: 30px solid transparent !important;
+      background-clip: border-box !important;
+    }
+    & .zen-workspace-normal-tabs-section .tabbrowser-tab {
+      scroll-margin-block-end: 74px !important;
+    }
+    & .zen-workspace-scroll-to-tab[direction="down"] {
+      bottom: calc(var(--zen-scroll-to-tab-bottom, 0px) + 8px + 40px + 30px) !important;
+    }
+  }
+  /* Zen's "scroll to current tab" pill (expanded sidebar) would cover the pinned "+": lift it. */
+  & .zen-workspace-scroll-to-tab[direction="down"] {
+    bottom: calc(var(--zen-scroll-to-tab-bottom, 0px) + 8px + 40px) !important;
+  }
+ }
+}
+
+/* Zen bug: its media bar can stay up with every card in it hidden (cards start hidden and only
+ * show if the media is still playing a second later; a paused or finished one can leave the bar
+ * behind), which leaves an empty ~40px band under the tab list. Collapse the bar until a card
+ * shows. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #zen-media-controls-toolbar:not(:has(.zen-media-card:not([hidden]))) {
+  display: none !important;
 }
 
 /* Zen bug: toasts ("Copied current URL!" etc.) live inside the web-content area, which is

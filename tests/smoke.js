@@ -21,7 +21,10 @@ if (d.querySelector("zen-library[open]")) {
   await new Promise(r => w.setTimeout(r, 1200));
 }
 const box = e => e.getBoundingClientRect();
-const icons = () => [...d.querySelectorAll(".tabbrowser-tab")].filter(t => t.checkVisibility()).slice(0, 6)
+// Only the active space (and essentials): Zen parks other spaces off-screen beside the sidebar,
+// so their tabs "move" with its width without ever being seen.
+const icons = () => [...d.querySelectorAll(".tabbrowser-tab")]
+  .filter(t => t.checkVisibility() && (t.hasAttribute("zen-essential") || t.closest("zen-workspace")?.id === w.gZenWorkspaces.activeWorkspace)).slice(0, 6)
   .map(t => (t.querySelector(".tab-icon-image") || t.querySelector(".tab-icon-stack")))
   .filter(Boolean).map(i => `${Math.round(box(i).x)},${Math.round(box(i).y)}`).join(" ");
 w.__smoke = { icons, page: box(d.getElementById("tabbrowser-tabbox")), iconsBefore: icons() };
@@ -39,7 +42,8 @@ s.r = {
   stillEnabled: ok(!d.documentElement.hasAttribute("zen-eoh-disabled")),
 };
 d.getElementById("cmd_zenToggleLibrary")?.doCommand();
-await new Promise(r => w.setTimeout(r, 1500));
+// 2.5s: at 1.5s the Library could still be sliding in, failing the "page beside it" check.
+await new Promise(r => w.setTimeout(r, 2500));
 const lib = d.querySelector("zen-library");
 if (lib) {
   s.r.libraryCollapsesOverlay = ok(!d.documentElement.hasAttribute("zen-eoh-expanded"));

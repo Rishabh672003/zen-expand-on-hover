@@ -210,6 +210,16 @@
     const essentialsRect = essentials?.getBoundingClientRect();
     const essentialsMinHeight = essentials && getComputedStyle(essentials).getPropertyValue("--tab-min-height").trim();
     const contentBefore = webArea()?.getBoundingClientRect();
+    // Collapsed, Zen stacks the bottom buttons (Library, spaces, new) in a column; expanded, it
+    // lays them out in one row. chrome.css keeps the bar at its collapsed height so the tab list
+    // above doesn't grow: a list scrolled to its end would otherwise jump down on every hover.
+    // Only needed when the tab list is full and scrolled to within that much of its end (the
+    // only case where extra height has to pull the tabs down); otherwise the extra height just
+    // shows more of the list, so let the bar shrink.
+    const footHeight = document.getElementById("zen-sidebar-foot-buttons")?.getBoundingClientRect().height;
+    const list = tabListScroller();
+    const reserveFoot = !!list && !!list.getRootNode().host?.hasAttribute("overflowing") &&
+      list.scrollHeight - list.clientHeight - list.scrollTop < (footHeight || 0);
 
     // Each kind of row gets different inline padding/offsets when expanded; chrome.css shifts
     // each back by its own amount so every icon stays put horizontally. (Left sidebar only:
@@ -220,7 +230,10 @@
     // it while expanded, and finishCollapse() puts it back so the collapsed view is unchanged.
     const scroller = tabListScroller();
     const scrollLeft = scroller?.scrollLeft || 0;
-    scrollState = scroller ? { scroller, left: scrollLeft, shifted: 0 } : null;
+    scrollState = scroller ? {
+      scroller, left: scrollLeft, top: scroller.scrollTop, shifted: 0, room: 0,
+      overflowing: scroller.getRootNode().host?.hasAttribute("overflowing"), openedAt: performance.now(),
+    } : null;
     // Height before the change, so the observer's first report for a newly observed list
     // (which comes after the change) is anchored too.
     if (scroller && !lastHeight.has(scroller)) {
@@ -235,6 +248,7 @@
       // Expanded essentials span the card, minus whatever the collapsed box left out.
       "--eoh-essentials-gap": essentialsRect ? `${Math.max(0, collapsedWidth - essentialsRect.width)}px` : null,
       "--eoh-essentials-min-height": essentialsMinHeight || null,
+      "--eoh-foot-height": reserveFoot && footHeight ? `${footHeight}px` : null,
       ...(pinX ? shiftVars(scrollLeft) : {}),
     });
     root.setAttribute("zen-eoh-expanded", "true");
@@ -259,6 +273,8 @@
 
     window.requestIdleCallback(guard(() => checkLayout(contentBefore, expandedWidth)), { timeout: 500 });
 
+    syncCardBackground();
+    scheduleNewTabBackground(); // the row's background now copies the card's
     if (!pinX) {
       return;
     }
@@ -275,7 +291,7 @@
           continue;
         }
         const now = edge ? el.getBoundingClientRect().x : centerX(el);
-        const delta = anchor ? y - (centerY(el) - centerY(anchor)) : x - now;
+        const delta = anchor ? y - (centerY(el) - topY(anchor)) : x - now;
         shiftCache[key] = Math.round((shiftCache[key] || 0) + delta);
       }
       setVars(shiftVars(scrollLeft));
@@ -331,8 +347,8 @@
     ["--eoh-folder-shift", () => [...toolbox.querySelectorAll("zen-folder > .tab-group-label-container > .tab-group-folder-icon")]],
     ["--eoh-indicator-shift", () => [...toolbox.querySelectorAll(".zen-current-workspace-indicator-icon")]],
     // The New Tab button can also sit at a different height in its row when expanded. Its
-    // vertical drift is measured against its own row, so neither scrolling nor a row that
-    // doesn't scroll with the tabs (e.g. a userChrome making it sticky) can skew it.
+    // vertical drift is measured against its own row, so neither scrolling nor the row being
+    // stuck to the list's bottom (chrome.css) can skew it.
     ["--eoh-newtab-shift", () => [...toolbox.querySelectorAll("#tabs-newtab-button > .toolbarbutton-icon")],
       { yAgainst: el => el.closest("#tabbrowser-arrowscrollbox-periphery") }],
   ];
@@ -344,6 +360,9 @@
   // where the visible icon actually is.
   const centerX = el => { const r = el.getBoundingClientRect(); return r.x + r.width / 2; };
   const centerY = el => { const r = el.getBoundingClientRect(); return r.y + r.height / 2; };
+  // Row anchors are measured from their top edge: chrome.css grows the New Tab row at the
+  // bottom while media controls show, which would move its centre.
+  const topY = el => el.getBoundingClientRect().y;
 
   // First visible reference element of each row kind, with its collapsed x position. It must
   // sit inside the collapsed strip: other spaces keep copies of these rows off-screen.
@@ -359,7 +378,7 @@
       out.push({ key, el, edge: !!opts?.edge, x: opts?.edge ? el.getBoundingClientRect().x : centerX(el) });
       const anchor = opts?.yAgainst?.(el);
       if (anchor) {
-        out.push({ key: `${key}-y`, el, anchor, y: centerY(el) - centerY(anchor) });
+        out.push({ key: `${key}-y`, el, anchor, y: centerY(el) - topY(anchor) });
       }
     }
     return out;
@@ -374,18 +393,41 @@
 
   let scrollState = null; // { scroller, left } of the active tab list, from the last expand
 
-  // Zen shows the media controls only in the expanded sidebar, which shortens the tab list from
-  // the bottom: the bottom tabs would slide out of view (or under anything pinned at the list's
-  // bottom edge). Scroll by the difference so the list stays anchored to its bottom, like
-  // Firefox's; finishCollapse() scrolls back, so the collapsed view is unchanged. Growth (the
-  // bottom buttons go from two rows to one) leaves the tabs where they are: icons stay put.
+  // The tab list's height can change when the overlay opens or closes; keep the tabs where they
+  // are (observer callbacks run after layout but before paint, so nothing visibly jumps):
+  // - Taller while expanded (Zen sizes the list a few px differently when expanded): a list
+  //   scrolled to its end would be pulled down by that much, because its overscroll is trimmed
+  //   (trimOverscroll). Give the scroll box a bottom margin of that much for the hover, so it
+  //   keeps its collapsed size, and put the scroll position back: nothing moves, and the "+"
+  //   pinned to the list's edge (chrome.css) stays put with no gap under it.
+  // - Shorter while expanded (Zen shows the media controls only there): scroll by the
+  //   difference so the bottom tabs stay in view instead of sliding under the pinned "+",
+  //   like Firefox's list, which stays anchored to its bottom.
+  // finishCollapse() undoes both, so the collapsed view is unchanged.
   const lastHeight = new WeakMap();
   const anchorObserver = new ResizeObserver(guard(entries => {
+    scheduleNewTabBackground();
     for (const { target } of entries) {
       const height = target.clientHeight;
       const before = lastHeight.get(target);
       lastHeight.set(target, height);
-      if (before === undefined || height >= before || !target.isConnected) {
+      if (before === undefined || height === before || !target.isConnected) {
+        continue;
+      }
+      if (height > before) {
+        // Only growth from the overlay opening, and only for a list that was overflowing then
+        // (the only case where it would jump): tabs added while expanded must make it grow.
+        // Only when the browser actually pulled the scroll position back (the list was at its
+        // end): otherwise the extra height just shows more tabs and nothing moves.
+        if (state === "expanded" && scrollState?.scroller === target && scrollState.overflowing &&
+            performance.now() - scrollState.openedAt < 500 && target.scrollTop < scrollState.top - 0.5 &&
+            target.getRootNode().host?.hasAttribute("eoh-no-overscroll")) {
+          scrollState.room += height - before;
+          target.style.setProperty("margin-block-end", `${scrollState.room}px`, "important");
+          // Scrolling reads layout, so the margin is in place and the old position fits again.
+          target.scrollTo({ top: scrollState.top, behavior: "instant" });
+          lastHeight.set(target, target.clientHeight); // our own change: don't react to it
+        }
         continue;
       }
       if (state === "expanded" && scrollState?.scroller === target) {
@@ -437,11 +479,15 @@
     // the collapsed sidebar looks exactly as it did before hovering.
     if (scrollState?.scroller.isConnected) {
       scrollState.scroller.style.removeProperty("scrollbar-width");
+      if (scrollState.room) {
+        scrollState.scroller.style.removeProperty("margin-block-end");
+      }
       if (scrollState.left || scrollState.shifted) {
         scrollState.scroller.scrollBy({ left: scrollState.left, top: -scrollState.shifted, behavior: "instant" });
       }
     }
     scrollState = null;
+    scheduleNewTabBackground(); // back to copying the window background
   }
 
   function collapse() {
@@ -586,6 +632,151 @@
     renamer.start = wrapped;
   }
 
+  // Zen lets an overflowing tab list scroll ~3 tabs past its end into empty space (padding on
+  // the list's scroll box, zen-workspaces.css). Firefox's doesn't, and with the New Tab "+"
+  // pinned to the list's edge (chrome.css) it only shows as a blank gap. The scroll box is in
+  // a shadow tree a user sheet can't style, so trim it inline (the same way as the scrollbar
+  // in expand()), and mark the list [eoh-no-overscroll] so chrome.css pins the "+" to the
+  // real edge. (A negative margin on the tab section instead would skew Zen's overflow check
+  // and leave the list stuck half-scrolled.)
+  // Zen writes the overlay card's colour/gradient inline on #zen-toolbar-background only (it
+  // differs from the window's), so the pinned New Tab row can't inherit it: copy it to :root for
+  // chrome.css. Re-read on every expand and whenever Zen rewrites it (switching spaces).
+  function syncCardBackground() {
+    const card = document.getElementById("zen-toolbar-background");
+    const bg = card && getComputedStyle(card).getPropertyValue("--zen-main-browser-background-toolbar").trim();
+    setVars({ "--eoh-card-bg": bg || null });
+  }
+
+  // The pinned New Tab row (chrome.css) is painted with a copy of what's behind it: the window
+  // background or, in the hover overlay without theme images, the card's. The copy has to line
+  // up with the real thing, and background-attachment: fixed can't do that inside the tab list
+  // (Zen transforms each space's container), so place it explicitly: its offset from the row
+  // and its size, inline on the row (a one-element restyle, cheap enough to redo while
+  // scrolling). Redone whenever the row can move: scrolling, the list resizing, the overlay
+  // opening or closing, another tab or space.
+  let newTabBackgroundFrame = 0;
+  function scheduleNewTabBackground() {
+    if (!newTabBackgroundFrame) {
+      newTabBackgroundFrame = requestAnimationFrame(guard(() => {
+        newTabBackgroundFrame = 0;
+        placeNewTabBackground();
+      }));
+    }
+  }
+  function placeNewTabBackground() {
+    const row = gZenWorkspaces.activeWorkspaceElement?.querySelector(
+      ".zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery");
+    if (!row) {
+      return;
+    }
+    const useCard = state === "expanded" && !root.getAttribute("zen-ff-theme-has")?.split(" ").includes("images");
+    const source = document.getElementById(useCard ? "zen-toolbar-background" : "zen-browser-background");
+    const src = source?.getBoundingClientRect();
+    if (!src?.width) {
+      return;
+    }
+    const at = row.getBoundingClientRect();
+    row.style.setProperty("background-position", `${Math.round(src.x - at.x)}px ${Math.round(src.y - at.y)}px`);
+    row.style.setProperty("background-size", `${Math.round(src.width)}px ${Math.round(src.height)}px`);
+  }
+
+  // Long-press (or right-click) the tab list's "+ New Tab" to get Zen's "create" menu (new
+  // space, folder, empty split, tab), the menu of the bottom bar's separate "+" button; a plain
+  // click still opens a tab. 500ms, like Firefox's back/forward long-press. While the button is
+  // held the open menu takes the release, so it doesn't also open a tab.
+  function addNewTabCreateMenu() {
+    const popup = document.getElementById("zenCreateNewPopup");
+    if (!popup) {
+      return;
+    }
+    const newTabButton = e => e.target.closest?.("#tabs-newtab-button");
+    let timer = 0;
+    const cancel = () => window.clearTimeout(timer);
+    toolbox.addEventListener("mousedown", guard(e => {
+      const button = newTabButton(e);
+      cancel();
+      if (button && e.button === 0) {
+        timer = window.setTimeout(guard(() => popup.openPopup(button, "after_start")), 500);
+      }
+    }), true);
+    for (const type of ["mouseup", "mouseleave", "dragstart"]) {
+      toolbox.addEventListener(type, cancel, true);
+    }
+    toolbox.addEventListener("contextmenu", guard(e => {
+      const button = newTabButton(e);
+      if (button) {
+        e.preventDefault();
+        e.stopPropagation();
+        popup.openPopupAtScreen(e.screenX, e.screenY, true, e);
+      }
+    }), true);
+  }
+
+  // Keep the current tab clear of the pinned New Tab row. Zen only scrolls a newly selected tab
+  // into view if its list is already overflowing at that moment (tabs.mjs #ensureTabIsVisible),
+  // so the tab that *makes* the list overflow (Ctrl+T at the edge) stayed where it was: behind
+  // the "+" pinned at the list's edge. Checked once after a tab is opened or selected (once
+  // Zen's smooth scroll has had time to finish); never on the user's own scrolling or on the
+  // list resizing (opening the overlay fires Zen's overflow events too), so nothing else moves.
+  let revealTimer = 0;
+  function scheduleRevealSelectedTab(delay) {
+    window.clearTimeout(revealTimer);
+    revealTimer = window.setTimeout(guard(revealSelectedTab), delay);
+  }
+  function revealSelectedTab() {
+    const tab = gBrowser.selectedTab;
+    const list = tab?.closest(".workspace-arrowscrollbox");
+    const row = list?.querySelector(":scope > .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery");
+    if (!row || tab.pinned || gBrowser.tabContainer.hasAttribute("movingtab") ||
+        getComputedStyle(row).position !== "sticky") {
+      return;
+    }
+    const t = tab.getBoundingClientRect(), r = row.getBoundingClientRect(), port = list.scrollbox.getBoundingClientRect();
+    const underRow = t.bottom > r.top + 1 && t.top < r.bottom - 1;
+    const outside = t.top < port.top - 1 || t.bottom > port.bottom + 1;
+    if (t.height && (underRow || outside)) {
+      // Honours the tabs' scroll margin (chrome.css), which keeps them clear of the row.
+      tab.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  // A newly opened tab (Ctrl+T, "+") appears behind the pinned New Tab row and only comes out
+  // once Zen's smooth scroll catches up (~0.5s). Keep it in view frame by frame while Zen's
+  // opening animation grows it, so it never shows up hidden.
+  let justOpened = null;
+  function followNewTab(tab) {
+    const until = performance.now() + 600;
+    const step = () => {
+      if (gBrowser.selectedTab !== tab || !tab.isConnected || performance.now() > until) {
+        return;
+      }
+      const list = tab.closest(".workspace-arrowscrollbox");
+      const row = list?.querySelector(":scope > .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery");
+      if (row && getComputedStyle(row).position === "sticky") {
+        const t = tab.getBoundingClientRect(), r = row.getBoundingClientRect();
+        if (t.height && t.bottom > r.top + 1 && t.top < r.bottom - 1) {
+          tab.scrollIntoView({ block: "nearest", behavior: "instant" });
+        }
+      }
+      requestAnimationFrame(guard(step));
+    };
+    requestAnimationFrame(guard(step));
+  }
+
+  function trimOverscroll() {
+    for (const list of document.querySelectorAll(".workspace-arrowscrollbox:not([eoh-no-overscroll])")) {
+      const box = list.scrollbox;
+      if (box) {
+        box.style.setProperty("padding-block-end", "0px", "important");
+        list.setAttribute("eoh-no-overscroll", "true");
+        box.addEventListener("scroll", guard(scheduleNewTabBackground), { passive: true });
+        anchorObserver.observe(box);
+      }
+    }
+    scheduleNewTabBackground();
+  }
+
   function init() {
     toolbox = document.getElementById("navigator-toolbox");
     if (!toolbox) {
@@ -631,6 +822,33 @@
     // disabled...): drop our state, and don't re-open until the pointer leaves and comes back.
     repairSpaceIndicators(); // in case a row was already left empty before the mod loaded
     allowRenamingInOverlay();
+    const card = document.getElementById("zen-toolbar-background");
+    if (card) {
+      new MutationObserver(guard(syncCardBackground)).observe(card, { attributes: true, attributeFilter: ["style"] });
+    }
+    addNewTabCreateMenu();
+    // The New Tab row moves when tabs come and go or another space shows.
+    for (const type of ["TabSelect", "TabOpen", "TabClose", "TabMove"]) {
+      gBrowser.tabContainer.addEventListener(type, guard(scheduleNewTabBackground));
+    }
+    gBrowser.tabContainer.addEventListener("TabOpen", guard(e => { justOpened = e.target; }));
+    gBrowser.tabContainer.addEventListener("TabSelect", guard(e => {
+      if (e.target === justOpened) {
+        justOpened = null;
+        followNewTab(e.target);
+      }
+    }));
+    // 700ms: after Zen's open animation and smooth scroll have settled.
+    for (const type of ["TabSelect", "TabOpen"]) {
+      gBrowser.tabContainer.addEventListener(type, guard(() => scheduleRevealSelectedTab(700)));
+    }
+    // Every space has its own tab list; new spaces are added to this container.
+    trimOverscroll();
+    const spaces = document.getElementById("tabbrowser-arrowscrollbox");
+    if (spaces) {
+      new MutationObserver(guard(() => requestAnimationFrame(guard(trimOverscroll))))
+        .observe(spaces, { childList: true });
+    }
 
     // [zen-eoh-disabled] tells chrome.css the mod is switched off, so it leaves the collapsed
     // strip to Zen. (Marking "off" rather than "on" keeps the CSS working even when the

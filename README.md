@@ -11,6 +11,13 @@ Hover the collapsed vertical sidebar and it expands over the page, the way Firef
   site title (like Firefox's pinned tabs), the space keeps its letter/icon with the name next
   to it, the current/hovered tab highlight is slightly rounded and inset, and every row is
   clickable right up to both edges of the card.
+- **New Tab button always visible.** While the tabs fit, the "+" sits right after the last tab;
+  once they overflow it stays pinned to the edge of the tab list and the tabs scroll behind it,
+  like Firefox's vertical tabs (at the top instead if Zen's "New tab button on top" is on, like
+  Chrome's and Edge's). It stays clear of the media controls, and the list no longer scrolls
+  past its last tab into empty space. Hovering never moves the tab list: the bottom buttons
+  fold into one row inside the space they took when collapsed. Long-press or right-click it
+  for Zen's "create" menu (new space, folder, split view, tab).
 - **No click "shrink".** Zen's press animation on tabs is turned off (setting to keep it).
 - **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
   re-laid-out on hover. The URL bar and window buttons stay where they are.
