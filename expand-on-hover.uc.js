@@ -220,7 +220,12 @@
     // it while expanded, and finishCollapse() puts it back so the collapsed view is unchanged.
     const scroller = tabListScroller();
     const scrollLeft = scroller?.scrollLeft || 0;
-    scrollState = scroller ? { scroller, left: scrollLeft } : null;
+    scrollState = scroller ? { scroller, left: scrollLeft, shifted: 0 } : null;
+    // Height before the change, so the observer's first report for a newly observed list
+    // (which comes after the change) is anchored too.
+    if (scroller && !lastHeight.has(scroller)) {
+      lastHeight.set(scroller, scroller.clientHeight);
+    }
     const before = pinX ? measureRows() : [];
     setVars({
       "--eoh-collapsed-width": `${collapsedWidth}px`,
@@ -249,6 +254,7 @@
       if (scrollLeft) {
         scroller.scrollTo({ left: 0, behavior: "instant" });
       }
+      anchorObserver.observe(scroller);
     }
 
     window.requestIdleCallback(guard(() => checkLayout(contentBefore, expandedWidth)), { timeout: 500 });
@@ -325,8 +331,10 @@
     ["--eoh-folder-shift", () => [...toolbox.querySelectorAll("zen-folder > .tab-group-label-container > .tab-group-folder-icon")]],
     ["--eoh-indicator-shift", () => [...toolbox.querySelectorAll(".zen-current-workspace-indicator-icon")]],
     // The New Tab button can also sit at a different height in its row when expanded. Its
-    // vertical drift is measured against a regular tab icon, so scrolling can't skew it.
-    ["--eoh-newtab-shift", () => [...toolbox.querySelectorAll("#tabs-newtab-button > .toolbarbutton-icon")], { yAgainst: "--eoh-icon-shift" }],
+    // vertical drift is measured against its own row, so neither scrolling nor a row that
+    // doesn't scroll with the tabs (e.g. a userChrome making it sticky) can skew it.
+    ["--eoh-newtab-shift", () => [...toolbox.querySelectorAll("#tabs-newtab-button > .toolbarbutton-icon")],
+      { yAgainst: el => el.closest("#tabbrowser-arrowscrollbox-periphery") }],
   ];
   const shiftCache = {}; // var name -> px, measured on the first expand that shows that row
 
@@ -349,7 +357,7 @@
         continue;
       }
       out.push({ key, el, edge: !!opts?.edge, x: opts?.edge ? el.getBoundingClientRect().x : centerX(el) });
-      const anchor = opts?.yAgainst && out.find(m => m.key === opts.yAgainst)?.el;
+      const anchor = opts?.yAgainst?.(el);
       if (anchor) {
         out.push({ key: `${key}-y`, el, anchor, y: centerY(el) - centerY(anchor) });
       }
@@ -365,6 +373,32 @@
     [key, `${(shiftCache[key] || 0) - (scrolledRow(key) ? Math.round(scrollLeft) : 0)}px`]));
 
   let scrollState = null; // { scroller, left } of the active tab list, from the last expand
+
+  // Zen shows the media controls only in the expanded sidebar, which shortens the tab list from
+  // the bottom: the bottom tabs would slide out of view (or under anything pinned at the list's
+  // bottom edge). Scroll by the difference so the list stays anchored to its bottom, like
+  // Firefox's; finishCollapse() scrolls back, so the collapsed view is unchanged. Growth (the
+  // bottom buttons go from two rows to one) leaves the tabs where they are: icons stay put.
+  const lastHeight = new WeakMap();
+  const anchorObserver = new ResizeObserver(guard(entries => {
+    for (const { target } of entries) {
+      const height = target.clientHeight;
+      const before = lastHeight.get(target);
+      lastHeight.set(target, height);
+      if (before === undefined || height >= before || !target.isConnected) {
+        continue;
+      }
+      if (state === "expanded" && scrollState?.scroller === target) {
+        const top = target.scrollTop;
+        target.scrollBy({ top: before - height, behavior: "instant" });
+        scrollState.shifted += target.scrollTop - top;
+      } else if (gBrowser.selectedTab.closest("arrowscrollbox")?.scrollbox === target) {
+        // Collapsing shortened it: keep the current tab in view (a no-op unless a tab opened or
+        // moved while expanded, so a plain hover still leaves the collapsed view unchanged).
+        gBrowser.selectedTab.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    }
+  }));
 
   // Scroll box of the active space's tab list.
   function tabListScroller() {
@@ -403,8 +437,8 @@
     // the collapsed sidebar looks exactly as it did before hovering.
     if (scrollState?.scroller.isConnected) {
       scrollState.scroller.style.removeProperty("scrollbar-width");
-      if (scrollState.left) {
-        scrollState.scroller.scrollTo({ left: scrollState.left, behavior: "instant" });
+      if (scrollState.left || scrollState.shifted) {
+        scrollState.scroller.scrollBy({ left: scrollState.left, top: -scrollState.shifted, behavior: "instant" });
       }
     }
     scrollState = null;
