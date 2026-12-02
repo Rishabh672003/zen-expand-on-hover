@@ -126,6 +126,22 @@
       border-radius: var(--eoh-tab-radius) !important;
     }
   }
+  /* Folder rows: Zen draws their hover/selected highlight 2px inside the row with 14px corners,
+   * so it didn't line up with the tab highlights above and below. Same box and corners as a
+   * tab's: the row starts --eoh-folder-shift in from the card edge and runs to its end. */
+  & #navigator-toolbox zen-folder > .tab-group-label-container::before {
+    inset-inline: calc(var(--eoh-tab-inset) - var(--eoh-folder-shift, 0px)) var(--eoh-tab-inset) !important;
+    border-radius: var(--eoh-tab-radius) !important;
+  }
+  /* Folder name and space name: same text size as the tab titles (Zen makes the space name
+   * 13px) and starting at the same x (folder names were 1px short of it). */
+  & #navigator-toolbox zen-folder > .tab-group-label-container > .tab-group-label {
+    margin-inline-start: 1px !important;
+  }
+  & #navigator-toolbox .zen-current-workspace-indicator {
+    font-size: inherit !important;
+  }
+
   /* 6px from the card edge plus the section padding the rows no longer have. */
   --eoh-tab-inset: calc(6px + var(--zen-toolbox-padding, 5px));
   --eoh-tab-radius: 6px;
@@ -304,7 +320,7 @@
       margin-inline-end: 0 !important;
     }
     & #navigator-toolbox .zen-current-workspace-indicator-stack[no-icon="true"] ~ .zen-current-workspace-indicator-name {
-      margin-inline-start: calc(4px - var(--indicator-gap, 9px)) !important; /* row gap included */
+      margin-inline-start: calc(10px - var(--indicator-gap, 9px)) !important; /* row gap included */
     }
 
     /* Shift the "+" itself (a margin can go negative), not the button, so the button still
@@ -536,6 +552,9 @@
      * (background-attachment: fixed can't: Zen transforms each space's container). */
     background-image: -moz-element(#zen-browser-background) !important;
     background-repeat: no-repeat !important;
+    /* The row spans the sidebar's full width, so its background covered the 1px edge lines
+     * drawn beside the tab list. Leave its outer pixel on each side unpainted. */
+    clip-path: inset(0 1px) !important;
     /* Hover overlay: its card can't be copied (Gecko renders nothing for #zen-toolbar-background),
      * so paint what Zen paints on it, the toolbar background (Zen sets it inline on the card; the
      * script copies it to --eoh-card-bg and lines it up with the card). It's a colour or a
@@ -581,22 +600,14 @@
     scroll-margin-block-end: 44px !important;
   }
   /* Zen's media card floats ~23px up over the bottom of the tab list (its toolbar box is shorter
-   * than the card), so keep the pinned "+" (and tabs scrolled into view) clear of it. The row
-   * grows 30px at the bottom instead of being lifted, so its opaque background also covers the
-   * strip between the "+" and the card, where tabs scrolling past would otherwise show. Only
-   * while a card is actually showing (the bar can be up with all its cards hidden). */
+   * than the card), so end the overflowing list 30px higher: the pinned "+" and the tabs stay
+   * clear of it, and the list just gets shorter, so the script's shrink handling scrolls the
+   * tabs by the whole difference (a taller "+" row would cover the last tab instead). Only
+   * while a card is actually showing (the bar can be up with all its cards hidden), and only
+   * once the list overflows: until then the "+" sits right after the last tab, already clear. */
   :root:has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden]))[zen-sidebar-expanded="true"] & {
-    & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
-      /* A border, not padding: the background paints under it, and the button (centred in the
-       * row's content box) doesn't move down. */
-      border-bottom: 30px solid transparent !important;
-      background-clip: border-box !important;
-    }
-    & .zen-workspace-normal-tabs-section .tabbrowser-tab {
-      scroll-margin-block-end: 74px !important;
-    }
-    & .zen-workspace-scroll-to-tab[direction="down"] {
-      bottom: calc(var(--zen-scroll-to-tab-bottom, 0px) + 8px + 40px + 30px) !important;
+    & .workspace-arrowscrollbox[overflowing] {
+      margin-block-end: 30px !important;
     }
   }
   /* Zen's "scroll to current tab" pill (expanded sidebar) would cover the pinned "+": lift it. */

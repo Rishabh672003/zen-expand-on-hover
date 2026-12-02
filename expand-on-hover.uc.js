@@ -465,6 +465,9 @@
 
   function finishCollapse() {
     clearTimer();
+    // Read before collapsing: the list grows back (e.g. the media bar hides) and a list at its
+    // end gets its scroll clamped, so undoing `shifted` from there would overshoot.
+    const top = scrollState?.scroller.isConnected ? scrollState.scroller.scrollTop : 0;
     // Zen owns the attributes if the user pinned the sidebar open, or while it is creating a
     // space / customizing (it restores the right state itself when those end).
     if (!Services.prefs.getBoolPref("zen.view.sidebar-expanded", false) &&
@@ -483,7 +486,7 @@
         scrollState.scroller.style.removeProperty("margin-block-end");
       }
       if (scrollState.left || scrollState.shifted) {
-        scrollState.scroller.scrollBy({ left: scrollState.left, top: -scrollState.shifted, behavior: "instant" });
+        scrollState.scroller.scrollTo({ left: scrollState.left, top: top - scrollState.shifted, behavior: "instant" });
       }
     }
     scrollState = null;

@@ -123,7 +123,23 @@ as it leaves the mod off until restart.
 
 ## Tests
 
-`tests/` drives a headless Zen through Marionette. The tests cover:
+Regression suite: each `tests/regress/*.js` runs in its own fresh headless Zen and prints
+`PASS`/`FAIL` per check, including pixel checks on the drawn sidebar. Screenshots of each test's
+final state go to `/tmp/eoh-tests`.
+
+```sh
+python3 tests/run.py                 # throwaway profile
+python3 tests/run.py --real          # copy of your own profile (your theme, tabs, folders)
+python3 tests/run.py media rows      # only some tests
+python3 tests/run.py --mod <dir>     # another copy of the mod, e.g. an old commit's worktree
+```
+
+`ZEN_BIN` and `ZEN_PROFILE` override the Zen binary and the profile `--real` copies. A new test is
+a `tests/regress/<name>.js` file of steps split by `//@move X Y` / `//@shot NAME` lines; each
+step starts with `const T = Services.wm.getMostRecentWindow("navigator:browser").T` and records
+results with `T.check(name, condition, detail)`. Helpers are in `tests/regress/_lib.js`.
+
+The older one-off scripts below drive a headless Zen through Marionette too. They cover:
 
 - hover timing
 - overlay geometry (page width must not change)
