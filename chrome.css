@@ -58,14 +58,37 @@
   --eoh-card-radius: 0;
 
   /* Bottom buttons: Zen stacks them in a column when collapsed and puts them in one row when
-   * expanded, which would give the tab list above extra height on every hover (and pull a list
-   * scrolled to its end down by that much). Keep the bar's collapsed height (measured by the
-   * script) so the tab list never changes size, with the row at its top: the Library button
-   * (the column's first) stays exactly where it was, and the spare height ends up at the
-   * panel's bottom edge, not as a gap between the tabs and the buttons. */
+   * expanded. The row is shorter, so the tab list above would grow, moving the New Tab "+"
+   * pinned to its bottom edge, and every button would move. Keep Zen's collapsed column, and
+   * the bar's collapsed height (measured by the script) as a floor, so nothing moves. */
   & #zen-sidebar-foot-buttons {
     min-height: var(--eoh-foot-height, auto) !important;
     align-items: flex-start !important;
+  }
+  @media not -moz-pref("mod.expand-on-hover.zen-layout") {
+    & #zen-sidebar-foot-buttons {
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      padding-top: var(--zen-element-separation) !important;
+    }
+    & #zen-sidebar-foot-buttons > toolbarbutton {
+      margin-inline-start: var(--eoh-foot-shift, 0px) !important;
+    }
+    /* ...with the buttons at their collapsed size (Zen shrinks them to 28px when expanded). */
+    & #zen-sidebar-foot-buttons > .toolbarbutton-1,
+    & #zen-sidebar-foot-buttons > .toolbarbutton-1 > .toolbarbutton-badge-stack {
+      width: var(--tab-collapsed-background-width) !important;
+      min-height: var(--tab-min-height) !important;
+    }
+    & #zen-sidebar-foot-buttons > .toolbarbutton-1 > .toolbarbutton-badge-stack {
+      justify-content: center !important;
+      padding: var(--zen-space-8) !important;
+    }
+    /* Zen's collapsed gap under the tab list; without it a full list grows and the "+" pinned to
+     * its bottom edge drops by that much. */
+    & #TabsToolbar-customization-target {
+      padding-bottom: var(--zen-toolbox-padding) !important;
+    }
   }
 
   /* Rows reach both edges of the card, so the far left/right of a row is clickable too.
@@ -288,6 +311,11 @@
 
     & #navigator-toolbox zen-folder > .tab-group-label-container {
       margin-inline-start: var(--eoh-folder-shift, 0px) !important;
+    }
+    /* Collapsed, Zen draws the open-folder picture 1px left and 1px lower than expanded (the
+     * icon's box doesn't move, so the shift above can't see it). Keep the collapsed offset. */
+    & #navigator-toolbox zen-folder > .tab-group-label-container > .tab-group-folder-icon svg[state="open"] {
+      transform: translate(-2px) !important;
     }
 
     /* Space row: Zen swaps the collapsed letter/icon ("S") for the name when expanded, which

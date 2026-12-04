@@ -15,8 +15,8 @@ Hover the collapsed vertical sidebar and it expands over the page, the way Firef
   once they overflow it stays pinned to the edge of the tab list and the tabs scroll behind it,
   like Firefox's vertical tabs (at the top instead if Zen's "New tab button on top" is on, like
   Chrome's and Edge's). It stays clear of the media controls, and the list no longer scrolls
-  past its last tab into empty space. Hovering never moves the tab list: the bottom buttons
-  fold into one row inside the space they took when collapsed. Long-press or right-click it
+  past its last tab into empty space. Hovering never moves the tab list, the "+" or the bottom
+  buttons: they keep their collapsed column instead of Zen's expanded row. Long-press or right-click it
   for Zen's "create" menu (new space, folder, split view, tab).
 - **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
   re-laid-out on hover. The URL bar and window buttons stay where they are.

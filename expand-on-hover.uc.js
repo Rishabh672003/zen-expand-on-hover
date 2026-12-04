@@ -212,14 +212,8 @@
     const contentBefore = webArea()?.getBoundingClientRect();
     // Collapsed, Zen stacks the bottom buttons (Library, spaces, new) in a column; expanded, it
     // lays them out in one row. chrome.css keeps the bar at its collapsed height so the tab list
-    // above doesn't grow: a list scrolled to its end would otherwise jump down on every hover.
-    // Only needed when the tab list is full and scrolled to within that much of its end (the
-    // only case where extra height has to pull the tabs down); otherwise the extra height just
-    // shows more of the list, so let the bar shrink.
+    // above never changes size and the New Tab "+" and bottom buttons don't move.
     const footHeight = document.getElementById("zen-sidebar-foot-buttons")?.getBoundingClientRect().height;
-    const list = tabListScroller();
-    const reserveFoot = !!list && !!list.getRootNode().host?.hasAttribute("overflowing") &&
-      list.scrollHeight - list.clientHeight - list.scrollTop < (footHeight || 0);
 
     // Each kind of row gets different inline padding/offsets when expanded; chrome.css shifts
     // each back by its own amount so every icon stays put horizontally. (Left sidebar only:
@@ -248,7 +242,7 @@
       // Expanded essentials span the card, minus whatever the collapsed box left out.
       "--eoh-essentials-gap": essentialsRect ? `${Math.max(0, collapsedWidth - essentialsRect.width)}px` : null,
       "--eoh-essentials-min-height": essentialsMinHeight || null,
-      "--eoh-foot-height": reserveFoot && footHeight ? `${footHeight}px` : null,
+      "--eoh-foot-height": footHeight ?`${footHeight}px` : null,
       ...(pinX ? shiftVars(scrollLeft) : {}),
     });
     root.setAttribute("zen-eoh-expanded", "true");
@@ -346,6 +340,9 @@
     ["--eoh-split-shift", tabIcons(inSplit)],
     ["--eoh-folder-shift", () => [...toolbox.querySelectorAll("zen-folder > .tab-group-label-container > .tab-group-folder-icon")]],
     ["--eoh-indicator-shift", () => [...toolbox.querySelectorAll(".zen-current-workspace-indicator-icon")]],
+    // Bottom buttons: chrome.css keeps Zen's collapsed column, but left-aligned in the wider bar
+    // instead of centred in the strip, which can differ by a pixel.
+    ["--eoh-foot-shift", () => [...toolbox.querySelectorAll("#zen-sidebar-foot-buttons > toolbarbutton .toolbarbutton-icon")]],
     // The New Tab button can also sit at a different height in its row when expanded. Its
     // vertical drift is measured against its own row, so neither scrolling nor the row being
     // stuck to the list's bottom (chrome.css) can skew it.
@@ -387,7 +384,7 @@
   const shiftKeys = ROWS.flatMap(([key, , opts]) => (opts?.yAgainst ? [key, `${key}-y`] : [key]));
   // The cache holds scroll-independent values; rows inside the tab list (everything but the
   // essentials, horizontally) also make up for its sideways scroll at the time of this hover.
-  const scrolledRow = key => !key.startsWith("--eoh-essential") && !key.endsWith("-y");
+  const scrolledRow = key => !key.startsWith("--eoh-essential") && key !== "--eoh-foot-shift" && !key.endsWith("-y");
   // A folder closed on every expand so far has no measured shift yet; opening it while expanded
   // would draw its tabs unshifted. Folder tabs aren't indented here, so loose tabs' shift fits.
   const fallback = { "--eoh-folder-tab-shift": "--eoh-icon-shift" };
