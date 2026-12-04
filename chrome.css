@@ -353,7 +353,7 @@
 
     /* Zen swaps the space letter/icon for a "fold pinned tabs" arrow when the row is hovered
      * and while pinned tabs are folded. Keep the letter/icon in place and draw the arrow at the
-     * row's end instead (in place, the two overlapped), so clicking the row visibly folds.
+     * row's end, on hover only, instead (in place, the two overlapped), so clicking the row visibly folds.
      * Zen's behaviour stays while the icon picker is open. */
     & #navigator-toolbox .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) {
       position: static !important; /* the arrow positions against the row */
@@ -369,7 +369,8 @@
         translate: 0 -50% !important;
       }
     }
-    & #navigator-toolbox :is(zen-workspace[haspinnedtabs] .zen-current-workspace-indicator:hover, zen-workspace[collapsedpinnedtabs] .zen-current-workspace-indicator) .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) .zen-current-workspace-indicator-chevron {
+    /* Only on hover, also while folded: folded pinned tabs inside folders look the same as unfolded. */
+    & #navigator-toolbox zen-workspace:is([haspinnedtabs], [collapsedpinnedtabs]) .zen-current-workspace-indicator:hover .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) .zen-current-workspace-indicator-chevron {
       display: flex !important;
       opacity: 1 !important;
     }

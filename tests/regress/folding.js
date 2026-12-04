@@ -43,8 +43,14 @@ return "ok";
 //@move 30 300
 const T = Services.wm.getMostRecentWindow("navigator:browser").T;
 await T.sleep(800);
-T.check("arrow stays while pinned tabs are folded", !!T.chevron());
+T.check("no arrow while folded and the row isn't hovered", !T.chevron());
 T.folder.collapsed = true;
 await T.sleep(800);
 T.check("closed folder has no guide line", !T.line());
+const r = T.rect(T.ind);
+return { rx: Math.round(r.cx), ry: Math.round(r.cy) };
+//@move $
+const T = Services.wm.getMostRecentWindow("navigator:browser").T;
+await T.sleep(800);
+T.check("arrow on hover while folded", !!T.chevron());
 return "ok";
