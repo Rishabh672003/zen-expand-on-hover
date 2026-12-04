@@ -312,6 +312,15 @@
     & #navigator-toolbox zen-folder > .tab-group-label-container {
       margin-inline-start: var(--eoh-folder-shift, 0px) !important;
     }
+    /* Sound: collapsed, Zen shows a speaker badge on the favicon's corner; expanded, it swaps
+     * it for a button after the favicon and pushes the title right. Keep the badge, as Firefox
+     * does with its own expand-on-hover (clicking it still mutes). */
+    & #navigator-toolbox .tabbrowser-tab .tab-audio-button {
+      display: none !important;
+    }
+    & #navigator-toolbox .tabbrowser-tab:not([crashed]) .tab-icon-overlay:is([soundplaying], [muted], [activemedia-blocked]) {
+      display: flex !important;
+    }
     /* Collapsed, Zen draws the open-folder picture 1px left and 1px lower than expanded (the
      * icon's box doesn't move, so the shift above can't see it). Keep the collapsed offset. */
     & #navigator-toolbox zen-folder > .tab-group-label-container > .tab-group-folder-icon svg[state="open"] {
@@ -470,10 +479,10 @@
 
 /* Tile design (collapsed and expanded alike):
  *  - Tiles are rounded 6px, the same collapsed and expanded (the overlay card itself is square).
- *  - The current tab keeps the theme's colour but gets a faint edge and a soft shadow, so it
- *    can't be mistaken for an essential or a hovered row (WCAG 1.4.11: a non-colour cue).
- *  - Resting essentials get half of Zen's tile fill plus a faint edge: present, but quieter
- *    than the current tab. */
+ *  - Three steps of one edge, drawn in the text colour so they read on light and dark themes
+ *    alike: resting essential (half of Zen's tile fill, 6% edge) < hovered essential (the resting
+ *    fill plus a 9% text-colour tint, 14%) < current tab (the theme's colour, 30%). The edge is the non-colour cue (WCAG 1.4.11)
+ *    that keeps the current tab apart from essentials; a shadow vanishes on dark themes. */
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background {
   border-radius: 6px !important;
 }
@@ -486,11 +495,17 @@
   border-radius: var(--eoh-card-radius) !important;
 }
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:is([visuallyselected], [multiselected="true"]):not(tab-group[split-view-group] *) > .tab-stack > .tab-background {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent), 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent) !important;
 }
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab[zen-essential]:not([visuallyselected], [multiselected="true"], :hover) > .tab-stack > .tab-background {
   background: color-mix(in srgb, var(--zen-toolbar-element-bg) 50%, transparent) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 6%, transparent) !important;
+}
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab[zen-essential]:hover:not([visuallyselected], [multiselected="true"]) > .tab-stack > .tab-background {
+  /* Zen's own essential hover fill barely differs from the resting one on dark themes. */
+  background: linear-gradient(color-mix(in srgb, currentColor 9%, transparent) 0 0),
+    color-mix(in srgb, var(--zen-toolbar-element-bg) 50%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent) !important;
 }
 
 /* Collapsed strip: a little more room around the highlight tiles, which otherwise run close
