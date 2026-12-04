@@ -292,7 +292,7 @@
         }
         const now = edge ? el.getBoundingClientRect().x : centerX(el);
         const delta = anchor ? y - (centerY(el) - topY(anchor)) : x - now;
-        shiftCache[key] = Math.round((shiftCache[key] || 0) + delta);
+        shiftCache[key] = Math.round(appliedShift(key) + delta);
       }
       setVars(shiftVars(scrollLeft));
     };
@@ -388,8 +388,12 @@
   // The cache holds scroll-independent values; rows inside the tab list (everything but the
   // essentials, horizontally) also make up for its sideways scroll at the time of this hover.
   const scrolledRow = key => !key.startsWith("--eoh-essential") && !key.endsWith("-y");
+  // A folder closed on every expand so far has no measured shift yet; opening it while expanded
+  // would draw its tabs unshifted. Folder tabs aren't indented here, so loose tabs' shift fits.
+  const fallback = { "--eoh-folder-tab-shift": "--eoh-icon-shift" };
+  const appliedShift = key => shiftCache[key] ?? shiftCache[fallback[key]] ?? 0;
   const shiftVars = scrollLeft => Object.fromEntries(shiftKeys.map(key =>
-    [key, `${(shiftCache[key] || 0) - (scrolledRow(key) ? Math.round(scrollLeft) : 0)}px`]));
+    [key, `${appliedShift(key) - (scrolledRow(key) ? Math.round(scrollLeft) : 0)}px`]));
 
   let scrollState = null; // { scroller, left } of the active tab list, from the last expand
 

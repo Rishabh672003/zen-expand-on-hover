@@ -633,26 +633,40 @@
   z-index: 2 !important;
 }
 
-/* No "press" shrink when clicking a tab (Zen scales tabs, their buttons and the New Tab
- * button down while pressed). Applies to the sidebar whether collapsed or hover-expanded;
+/* Optional: no "press" shrink when clicking a tab (Zen scales tabs, their buttons and the New
+ * Tab button down while pressed). Applies to the sidebar whether collapsed or hover-expanded;
  * only the pressed state is touched, so Zen's other tab animations still run. */
-@media not -moz-pref("mod.expand-on-hover.keep-click-animation") {
+@media -moz-pref("mod.expand-on-hover.disable-click-animation") {
   #navigator-toolbox :is(.tabbrowser-tab, .tabbrowser-tab .tab-content > *, #tabs-newtab-button):active,
   #navigator-toolbox #tabs-newtab-button[open] {
     scale: none !important;
   }
 }
 
-/* Far-left click on an essential in the overlay: at fractional scaling (e.g. 1.13x) the tile
- * starts a fraction of a pixel in from the window edge, so the first pixel column missed it.
- * An invisible strip reaching a few px further left counts as part of the tile. */
+/* Edge clicks on an essential in the overlay. The tiles start 2px in from the window edge and
+ * have a 4px gap (--zen-space-4) between rows, and a press in either landed on nothing.
+ * An invisible box reaching 8px further left and half the gap up and down counts as part of
+ * the tile, so the column is clickable from the window edge with no dead lines between rows.
+ * #tabbrowser-tabs clips sideways (Zen allows only --zen-toolbox-padding past it), which cut
+ * the left part off, so let it reach those 8px. */
 @media not -moz-pref("mod.expand-on-hover.zen-layout") {
-  :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab[zen-essential]::before {
-    content: "" !important;
-    position: absolute !important;
-    inset-block: 0 !important;
-    inset-inline-start: -8px !important;
-    width: 8px !important;
+  :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) {
+    & #navigator-toolbox .tabbrowser-tab[zen-essential]::before {
+      content: "" !important;
+      position: absolute !important;
+      inset-block: calc(var(--zen-space-4, 4px) / -2) !important;
+      inset-inline-start: -8px !important;
+      inset-inline-end: 0 !important;
+      z-index: -1 !important; /* under the tile's contents (mute button etc.), with isolate below */
+    }
+
+    & #navigator-toolbox .tabbrowser-tab[zen-essential] {
+      isolation: isolate !important;
+    }
+
+    & #tabbrowser-tabs {
+      overflow-clip-margin: 8px !important;
+    }
   }
 }
 

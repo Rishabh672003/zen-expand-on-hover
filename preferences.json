@@ -72,8 +72,8 @@
   },
   {
     "type": "checkbox",
-    "property": "mod.expand-on-hover.keep-click-animation",
-    "label": "Keep Zen's shrink animation when clicking a tab",
+    "property": "mod.expand-on-hover.disable-click-animation",
+    "label": "Disable Zen's shrink animation when clicking a tab",
     "defaultValue": false
   },
   {

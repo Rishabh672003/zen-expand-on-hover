@@ -92,6 +92,18 @@ for line in script.splitlines():
               "actions": [{"type": "pointerMove", "x": x, "y": y, "origin": "viewport", "duration": 0},
                           {"type": "pointerDown", "button": 2}, {"type": "pointerUp", "button": 2}]}]})
         print("[rclick]", x, y)
+    elif line.startswith("//@wheel "):
+        # //@wheel X Y DY  real wheel scroll at X,Y (viewport of the current context)
+        run()
+        x, y, dy = map(int, line[9:].split())
+        m.cmd("WebDriver:PerformActions", {"actions": [{"type": "wheel", "id": "wheel", "actions": [
+              {"type": "scroll", "x": x, "y": y, "deltaX": 0, "deltaY": dy, "origin": "viewport", "duration": 0}]}]})
+        print("[wheel]", x, y, dy)
+    elif line.strip() in ("//@content", "//@chrome"):
+        # switch where the next steps run: the selected tab's page or the browser window
+        run()
+        m.cmd("Marionette:SetContext", {"value": line.strip()[3:]})
+        print("[context]", line.strip()[3:])
     else:
         step.append(line)
 run()

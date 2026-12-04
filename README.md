@@ -18,7 +18,6 @@ Hover the collapsed vertical sidebar and it expands over the page, the way Firef
   past its last tab into empty space. Hovering never moves the tab list: the bottom buttons
   fold into one row inside the space they took when collapsed. Long-press or right-click it
   for Zen's "create" menu (new space, folder, split view, tab).
-- **No click "shrink".** Zen's press animation on tabs is turned off (setting to keep it).
 - **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
   re-laid-out on hover. The URL bar and window buttons stay where they are.
 - **Uses Zen's own styles.** While hovered, the mod sets the same attributes Zen uses for its
@@ -55,7 +54,7 @@ loaded by Sine both in an open window and at browser startup.
 | `mod.expand-on-hover.close-delay` | `"200"` | ms after leaving before collapsing (0, 50, 100, 200, 350, 500) |
 | `mod.expand-on-hover.animation-duration` | `"default"` | `50`, `100`, `150`, `200` (Firefox's) ms, or `default` (220 ms open, 160 ms close) |
 | `mod.expand-on-hover.zen-layout` | `false` | Use Zen's expanded layout (essentials grid, taller rows). Rows then move when it expands |
-| `mod.expand-on-hover.keep-click-animation` | `false` | Keep Zen's shrink animation when clicking a tab |
+| `mod.expand-on-hover.disable-click-animation` | `false` | Turn off Zen's shrink animation when clicking a tab |
 | `mod.expand-on-hover.disable-animation` | `false` | Skip the reveal animation (also skipped under *reduce motion*) |
 | `mod.expand-on-hover.library-float` | `false` | Zen's Library floats over the page (covering its left part) instead of sliding the page right, which pushes its right part off-screen |
 | `mod.expand-on-hover.library-right` | `false` | With `library-float`: the Library slides in from the right edge (sidebar on the left stays visible) |
