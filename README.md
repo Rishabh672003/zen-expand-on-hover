@@ -108,8 +108,9 @@ The mod relies on Zen internals that an update can change, so it fails safe:
   half-expanded. Three errors switch the mod off for the session.
 - Each time the overlay opens, the mod checks that it reached its width and that the web page
   didn't move or resize. If either fails, it collapses and switches itself off until Zen
-  restarts, handing the sidebar back to Zen entirely. A Zen toast says so once; the reason is
-  logged in the Browser Console (`Ctrl+Shift+J`) as `[expand-on-hover] ...`.
+  restarts, handing the sidebar back to Zen entirely. A Zen toast says so once ("Expand on Hover
+  turned off"); the exact reason is logged in the Browser Console (`Ctrl+Shift+J`) as
+  `[expand-on-hover] ...`.
 - Hooks into Zen functions (Library, renaming) fall back to Zen's plain behaviour if Zen
   renames them.
 

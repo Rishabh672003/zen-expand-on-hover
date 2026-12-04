@@ -16,7 +16,7 @@ T.check("collapsed itself", !T.expanded() && !d.documentElement.hasAttribute("ze
 T.check("switched itself off", d.documentElement.hasAttribute("zen-eoh-disabled"));
 const toast = [...d.querySelectorAll("#zen-toast-container .zen-toast")].find(t => t._messageId === "zen-eoh-switched-off");
 const text = toast && [...toast.querySelectorAll("label")].map(l => l.textContent);
-T.check("tells you it switched off", !!toast && toast.checkVisibility() && /switched off/.test(text[0]) && /Restart Zen/.test(text[1] || ""), text);
+T.check("tells you it switched off", !!toast && toast.checkVisibility() && /turned off/.test(text[0]) && /Restart Zen/.test(text[1] || ""), text);
 return "ok";
 //@shot toast
 //@move 900 600

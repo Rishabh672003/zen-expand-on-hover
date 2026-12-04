@@ -24,4 +24,16 @@ T.check("expanded", T.expanded());
 const labelX = t => Math.round(T.rect(t.querySelector(".tab-label-container")).x);
 T.check("titles line up with a silent tab's", labelX(T.tabs[0]) === labelX(T.tabs[2]) && labelX(T.tabs[1]) === labelX(T.tabs[2]),
   T.tabs.map(labelX));
+// The badge's glyph must stand out from its disc (it used to be white on white on light themes).
+const lum = p => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+for (const dark of [0, 1]) {
+  Services.prefs.setIntPref("ui.systemUsesDarkTheme", dark);
+  await T.sleep(1200);
+  for (const [i, name] of [[0, "playing"], [1, "muted"]]) {
+    const r = T.rect(T.tabs[i].querySelector(".tab-icon-overlay"));
+    const l = (await T.pixels(r.x + 3, r.y + 3, r.w - 6, r.h - 6)).map(lum);
+    const spread = Math.round(Math.max(...l) - Math.min(...l));
+    T.check(`${dark ? "dark" : "light"}: ${name} badge glyph visible`, spread >= 100, { spread });
+  }
+}
 return T.tabs.map(labelX);

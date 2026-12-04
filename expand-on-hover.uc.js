@@ -54,12 +54,12 @@
   function notifyStoodDown() {
     try {
       const id = "zen-eoh-switched-off";
-      window.gZenUIManager.showToast(id, { descriptionId: id + "-why", timeout: 12000 });
+      window.gZenUIManager.showToast(id, { descriptionId: id + "-why", timeout: 30000 });
       const toast = [...document.getElementById("zen-toast-container").children].find(t => t._messageId === id);
       const [title, why] = toast.querySelectorAll("label");
       for (const [el, text] of [
-        [title, "Expand on Hover switched off"],
-        [why, "Zen changed something it relies on. Restart Zen to try again; details in the Browser Console (Ctrl+Shift+J)."],
+        [title, "Expand on Hover turned off"],
+        [why, "The sidebar didn't behave as expected. Restart Zen to try again."],
       ]) {
         el.removeAttribute("data-l10n-id");
         el.removeAttribute("data-l10n-args");
