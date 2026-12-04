@@ -5,7 +5,8 @@ Hover the collapsed vertical sidebar and it expands over the page, the way Firef
 
 - **Icons stay where they are.** Essentials, folders, tabs inside folders, pinned tabs, the
   New Tab button and normal tabs keep their exact collapsed positions; only the labels appear.
-  (Folder contents aren't indented while hovering, since they aren't when collapsed.) A tab
+  (Folder contents aren't indented while hovering, since they aren't when collapsed; a faint
+  line in the left margin marks an open folder's tabs instead.) A tab
   playing sound keeps its speaker badge on the favicon, like Firefox's expand-on-hover. (Optionally, use Zen's own expanded layout
   with the essentials grid instead; see Preferences.)
 - **Firefox-like rows.** In the hover overlay essentials become full-width rows with their
