@@ -89,6 +89,53 @@
     & #TabsToolbar-customization-target {
       padding-bottom: var(--zen-toolbox-padding) !important;
     }
+    /* Media player: Zen shows it only while expanded, as its own row above the bottom buttons,
+     * so the tab list got shorter and the tabs moved. Lay it in the empty space beside the bottom
+     * button instead: the list keeps its height and nothing moves. It is positioned against the
+     * tab-list box (Zen's), so it drops by the script-measured distance to the last button's
+     * bottom edge. 6px = the bar's 2px inset + the 4px gap between buttons. (Not measured: the
+     * box only reaches its expanded position after the switch; mediasolo.js checks the gap.)
+     * On hover the card opens across the whole tab column (Zen's own card spans it), not just
+     * the slot: the start edge moves out to the tab highlights' edge while the controls row is
+     * padded by the same amount on the same curve, so the playback buttons stay under the
+     * pointer. The bottom button(s) stay on top and clickable; pointing at one ends the hover.
+     * Zen's 6px card padding and 0.1 outline are trimmed and brightened: beside the button the
+     * favicon sat 22px from its icon, and the card's edge was barely visible on dark themes. */
+    & #zen-media-controls-toolbar {
+      --eoh-media-rest: calc(var(--tab-collapsed-background-width) + 3px);
+      --eoh-media-edge: calc(var(--eoh-tab-inset) - var(--zen-toolbox-padding, 5px)); /* the tab highlights' edge, in this box */
+      --eoh-media-ease: 0.3s cubic-bezier(0.25, 1, 0.5, 1); /* Zen's card hover curve */
+      position: absolute !important;
+      inset-inline: 0 !important;
+      bottom: calc(-1 * var(--eoh-media-drop, 0px)) !important;
+      height: var(--tab-min-height) !important; /* Zen stacks cards from the bottom; on hover they grow upward */
+      margin-inline: var(--eoh-media-rest) var(--eoh-media-edge) !important;
+      transition: margin-inline-start var(--eoh-media-ease) !important;
+      z-index: 1 !important; /* under the button row (z-index 2); its empty part lets the pointer through, below */
+      & .zen-media-card {
+        padding-inline-start: 3px !important;
+        outline-color: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.24)) !important;
+      }
+      & .zen-media-controls-hbox {
+        transition: padding-inline-start var(--eoh-media-ease) !important;
+      }
+      &:hover {
+        /* --eoh-media-widen (script): 0 with stacked bottom buttons, where it stays in the slot */
+        --eoh-media-open: calc((var(--eoh-media-rest) - var(--eoh-media-edge)) * var(--eoh-media-widen, 1));
+        margin-inline-start: calc(var(--eoh-media-rest) - var(--eoh-media-open)) !important;
+        /* Every card, the stacked-behind ones fanned out above too, keeps its controls in the
+         * front card's columns, favicon included. */
+        & .zen-media-controls-hbox {
+          padding-inline-start: var(--eoh-media-open) !important;
+        }
+      }
+    }
+    & #zen-sidebar-foot-buttons {
+      pointer-events: none !important;
+      & > :is(toolbarbutton, toolbaritem) {
+        pointer-events: auto !important;
+      }
+    }
   }
 
   /* Rows reach both edges of the card, so the far left/right of a row is clickable too.
@@ -684,10 +731,18 @@
    * clear of it, and the list just gets shorter, so the script's shrink handling scrolls the
    * tabs by the whole difference (a taller "+" row would cover the last tab instead). Only
    * while a card is actually showing (the bar can be up with all its cards hidden), and only
-   * once the list overflows: until then the "+" sits right after the last tab, already clear. */
-  :root:has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden]))[zen-sidebar-expanded="true"] & {
+   * once the list overflows: until then the "+" sits right after the last tab, already clear.
+   * Not in the hover overlay (unless zen-layout): there the card sits beside the bottom button. */
+  :root:has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden]))[zen-sidebar-expanded="true"]:not([zen-eoh-expanded]) & {
     & .workspace-arrowscrollbox[overflowing] {
       margin-block-end: 30px !important;
+    }
+  }
+  @media -moz-pref("mod.expand-on-hover.zen-layout") {
+    :root:has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden]))[zen-eoh-expanded] & {
+      & .workspace-arrowscrollbox[overflowing] {
+        margin-block-end: 30px !important;
+      }
     }
   }
   /* Zen's "scroll to current tab" pill (expanded sidebar) would cover the pinned "+": lift it. */

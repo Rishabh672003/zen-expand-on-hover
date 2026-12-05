@@ -20,6 +20,10 @@ Hover the collapsed vertical sidebar and it expands over the page, the way Firef
   past its last tab into empty space. Hovering never moves the tab list, the "+" or the bottom
   buttons: they keep their collapsed column instead of Zen's expanded row. Long-press or right-click it
   for Zen's "create" menu (new space, folder, split view, tab).
+- **Media player beside the bottom button.** Zen's player sits next to the bottom button
+  (Library) instead of in its own row, so the tab list doesn't shorten when you hover. Hovering
+  the player opens it across the tab column, like Zen's own, with the playback buttons staying
+  put. (With `zen-layout` it keeps Zen's own row.)
 - **Overlays, never pushes.** The page keeps its size, so web pages are never resized or
   re-laid-out on hover. The URL bar and window buttons stay where they are.
 - **Uses Zen's own styles.** While hovered, the mod sets the same attributes Zen uses for its

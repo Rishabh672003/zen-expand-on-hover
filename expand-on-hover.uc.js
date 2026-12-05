@@ -232,7 +232,15 @@
     // Collapsed, Zen stacks the bottom buttons (Library, spaces, new) in a column; expanded, it
     // lays them out in one row. chrome.css keeps the bar at its collapsed height so the tab list
     // above never changes size and the New Tab "+" and bottom buttons don't move.
-    const footHeight = document.getElementById("zen-sidebar-foot-buttons")?.getBoundingClientRect().height;
+    const foot = document.getElementById("zen-sidebar-foot-buttons");
+    const footHeight = foot?.getBoundingClientRect().height;
+    // chrome.css lays the media player beside the bottom button; it is positioned against the
+    // tab-list box above the buttons, so it needs how far below that box's end the last one ends.
+    const footButtons = foot ? [...foot.children].filter(b => b.localName === "toolbarbutton" && visible(b)) : [];
+    const lastFootButton = footButtons.at(-1);
+    const tabsBox = document.getElementById("TabsToolbar-customization-target");
+    const mediaDrop = lastFootButton && tabsBox &&
+      lastFootButton.getBoundingClientRect().bottom - tabsBox.getBoundingClientRect().bottom;
 
     // Each kind of row gets different inline padding/offsets when expanded; chrome.css shifts
     // each back by its own amount so every icon stays put horizontally. (Left sidebar only:
@@ -262,6 +270,9 @@
       "--eoh-essentials-gap": essentialsRect ? `${Math.max(0, collapsedWidth - essentialsRect.width)}px` : null,
       "--eoh-essentials-min-height": essentialsMinHeight || null,
       "--eoh-foot-height": footHeight ?`${footHeight}px` : null,
+      "--eoh-media-drop": mediaDrop ? `${Math.round(mediaDrop)}px` : null,      // Hovered, the player widens over the bottom button only when it is the only one: a
+      // stacked second button would sit on the player's upper rows (and leaves room above anyway).
+      "--eoh-media-widen": footButtons.length > 1 ? "0" : null,
       ...(pinX ? shiftVars(scrollLeft) : {}),
     });
     root.setAttribute("zen-eoh-expanded", "true");
@@ -829,12 +840,16 @@
 
     // Never change the sidebar layout in the middle of a drag (tab reordering relies on it).
     toolbox.addEventListener("dragstart", () => { dragging = true; }, true);
-    window.addEventListener("dragend", guard(() => {
-      if (dragging) {
-        dragging = false;
-        reevaluate();
-      }
-    }), true);
+    // A dragstart that puts no data on the drag (pressing and nudging the media player) never
+    // starts a drag, so no dragend follows, only a mouseup: end the hold on either.
+    for (const type of ["dragend", "mouseup"]) {
+      window.addEventListener(type, guard(() => {
+        if (dragging) {
+          dragging = false;
+          reevaluate();
+        }
+      }), true);
+    }
 
     // Renaming a tab, creating a space, etc. hold the overlay open; re-check once they end.
     const mo = new MutationObserver(guard(reevaluate));
