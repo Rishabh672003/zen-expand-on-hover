@@ -28,12 +28,14 @@ Zen first: the overlay switches on Zen's own expanded-sidebar attributes, so spa
 ## Capabilities and Constraints
 
 Non-negotiable:
+
 - Icons never move: essentials, folders, pinned tabs, the New Tab button and normal tabs keep their exact collapsed positions while expanded.
 - The page never resizes: the sidebar overlays the content; web pages are never re-laid-out.
 - Works with any Zen theme: no hard-coded colours; theme mods such as zen-firefox-themes must still apply.
 - Every option and fix has a regression test, run before shipping.
 
 Other confirmed behaviour:
+
 - Left and right sidebars and both window-button layouts are supported.
 - Stays open while a sidebar context menu or panel is showing, while dragging tabs, renaming, or creating a space.
 - Inactive when the sidebar is pinned open, in compact mode, customize mode, DOM fullscreen, or with horizontal tabs.

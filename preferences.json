@@ -1,97 +1,100 @@
 [
-  {
-    "type": "checkbox",
-    "property": "mod.expand-on-hover.enabled",
-    "label": "Expand the collapsed sidebar on hover",
-    "defaultValue": true
-  },
-  {
-    "type": "dropdown",
-    "property": "mod.expand-on-hover.width",
-    "label": "Width when expanded on hover",
-    "defaultValue": "260",
-    "placeholder": false,
-    "options": [
-      { "value": "saved", "label": "Zen's sidebar width" },
-      { "value": "220", "label": "220 px" },
-      { "value": "260", "label": "260 px (like Firefox, default)" },
-      { "value": "300", "label": "300 px" },
-      { "value": "340", "label": "340 px" }
-    ]
-  },
-  {
-    "type": "dropdown",
-    "property": "mod.expand-on-hover.open-delay",
-    "label": "Delay before expanding",
-    "defaultValue": "200",
-    "placeholder": false,
-    "options": [
-      { "value": "0", "label": "Instant" },
-      { "value": "50", "label": "50 ms" },
-      { "value": "100", "label": "100 ms" },
-      { "value": "200", "label": "200 ms (default)" },
-      { "value": "350", "label": "350 ms" },
-      { "value": "500", "label": "500 ms" },
-      { "value": "800", "label": "800 ms" }
-    ]
-  },
-  {
-    "type": "dropdown",
-    "property": "mod.expand-on-hover.close-delay",
-    "label": "Delay before collapsing",
-    "defaultValue": "200",
-    "placeholder": false,
-    "options": [
-      { "value": "0", "label": "Instant" },
-      { "value": "50", "label": "50 ms" },
-      { "value": "100", "label": "100 ms" },
-      { "value": "200", "label": "200 ms (default)" },
-      { "value": "350", "label": "350 ms" },
-      { "value": "500", "label": "500 ms" }
-    ]
-  },
-  {
-    "type": "dropdown",
-    "property": "mod.expand-on-hover.animation-duration",
-    "label": "Animation duration",
-    "defaultValue": "default",
-    "placeholder": false,
-    "options": [
-      { "value": "50", "label": "50 ms" },
-      { "value": "100", "label": "100 ms" },
-      { "value": "150", "label": "150 ms" },
-      { "value": "200", "label": "200 ms (Firefox)" },
-      { "value": "default", "label": "Default (220 ms open, 160 ms close)" }
-    ]
-  },
-  {
-    "type": "checkbox",
-    "property": "mod.expand-on-hover.zen-layout",
-    "label": "Use Zen's expanded layout (essentials grid) instead of keeping icons in place",
-    "defaultValue": false
-  },
-  {
-    "type": "checkbox",
-    "property": "mod.expand-on-hover.disable-click-animation",
-    "label": "Disable Zen's shrink animation when clicking a tab",
-    "defaultValue": false
-  },
-  {
-    "type": "checkbox",
-    "property": "mod.expand-on-hover.disable-animation",
-    "label": "Disable the expand/collapse animation",
-    "defaultValue": false
-  },
-  {
-    "type": "checkbox",
-    "property": "mod.expand-on-hover.library-float",
-    "label": "Zen Library floats over the page instead of pushing it aside",
-    "defaultValue": false
-  },
-  {
-    "type": "checkbox",
-    "property": "mod.expand-on-hover.library-right",
-    "label": "Floating Library opens from the right (needs the option above)",
-    "defaultValue": false
-  }
+	{
+		"type": "checkbox",
+		"property": "mod.expand-on-hover.enabled",
+		"label": "Expand the collapsed sidebar on hover",
+		"defaultValue": true
+	},
+	{
+		"type": "dropdown",
+		"property": "mod.expand-on-hover.width",
+		"label": "Width when expanded on hover",
+		"defaultValue": "260",
+		"placeholder": false,
+		"options": [
+			{ "value": "saved", "label": "Zen's sidebar width" },
+			{ "value": "220", "label": "220 px" },
+			{ "value": "260", "label": "260 px (like Firefox, default)" },
+			{ "value": "300", "label": "300 px" },
+			{ "value": "340", "label": "340 px" }
+		]
+	},
+	{
+		"type": "dropdown",
+		"property": "mod.expand-on-hover.open-delay",
+		"label": "Delay before expanding",
+		"defaultValue": "200",
+		"placeholder": false,
+		"options": [
+			{ "value": "0", "label": "Instant" },
+			{ "value": "50", "label": "50 ms" },
+			{ "value": "100", "label": "100 ms" },
+			{ "value": "200", "label": "200 ms (default)" },
+			{ "value": "350", "label": "350 ms" },
+			{ "value": "500", "label": "500 ms" },
+			{ "value": "800", "label": "800 ms" }
+		]
+	},
+	{
+		"type": "dropdown",
+		"property": "mod.expand-on-hover.close-delay",
+		"label": "Delay before collapsing",
+		"defaultValue": "200",
+		"placeholder": false,
+		"options": [
+			{ "value": "0", "label": "Instant" },
+			{ "value": "50", "label": "50 ms" },
+			{ "value": "100", "label": "100 ms" },
+			{ "value": "200", "label": "200 ms (default)" },
+			{ "value": "350", "label": "350 ms" },
+			{ "value": "500", "label": "500 ms" }
+		]
+	},
+	{
+		"type": "dropdown",
+		"property": "mod.expand-on-hover.animation-duration",
+		"label": "Animation duration",
+		"defaultValue": "default",
+		"placeholder": false,
+		"options": [
+			{ "value": "50", "label": "50 ms" },
+			{ "value": "100", "label": "100 ms" },
+			{ "value": "150", "label": "150 ms" },
+			{ "value": "200", "label": "200 ms (Firefox)" },
+			{
+				"value": "default",
+				"label": "Default (220 ms open, 160 ms close)"
+			}
+		]
+	},
+	{
+		"type": "checkbox",
+		"property": "mod.expand-on-hover.zen-layout",
+		"label": "Use Zen's expanded layout (essentials grid) instead of keeping icons in place",
+		"defaultValue": false
+	},
+	{
+		"type": "checkbox",
+		"property": "mod.expand-on-hover.disable-click-animation",
+		"label": "Disable Zen's shrink animation when clicking a tab",
+		"defaultValue": false
+	},
+	{
+		"type": "checkbox",
+		"property": "mod.expand-on-hover.disable-animation",
+		"label": "Disable the expand/collapse animation",
+		"defaultValue": false
+	},
+	{
+		"type": "checkbox",
+		"property": "mod.expand-on-hover.library-float",
+		"label": "Zen Library floats over the page instead of pushing it aside",
+		"defaultValue": false
+	},
+	{
+		"type": "checkbox",
+		"property": "mod.expand-on-hover.library-right",
+		"label": "Floating Library opens from the right (needs the option above)",
+		"defaultValue": false
+	}
 ]

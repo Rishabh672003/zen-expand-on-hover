@@ -1,30 +1,38 @@
 /* Zen Expand on Hover
  *
- * While hovered, expand-on-hover.uc.js sets Zen's own [zen-sidebar-expanded] attributes plus
- * [zen-eoh-expanded] on :root. Zen's stylesheets render the expanded sidebar (spaces, essentials,
- * pinned tabs, folders); this file only:
- *   1. turns it into an overlay that keeps the collapsed footprint, so the page never resizes;
- *   2. keeps Zen's collapsed-only top-bar layout fixes active, so the URL bar and window buttons
- *      don't move;
- *   3. adds the background, shadow and reveal animation.
+ * On hover, expand-on-hover.uc.js sets Zen's [zen-sidebar-expanded] attributes and
+ * [zen-eoh-expanded] on :root. Zen's styles draw the expanded sidebar. This file:
+ *   1. makes the sidebar an overlay with the collapsed width, so the page does not resize;
+ *   2. keeps Zen's collapsed-only top-bar fixes, so the URL bar and window buttons do not move;
+ *   3. adds the background, shadow and open animation.
  *
- * Every rule also requires [zen-sidebar-expanded], so if Zen collapses the sidebar on its own
- * the overlay rules switch off with it. Declarations are !important because mod loaders inject
- * this as a user sheet, which otherwise loses to Zen's author styles; they only apply while the
- * overlay is open.
+ * Each overlay rule also requires [zen-sidebar-expanded], so it stops when Zen collapses the sidebar.
+ * !important: mod loaders add this file as a user sheet, which loses to Zen's author styles.
  */
 
 :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) {
   /* Keep in sync with closeAnimationMs() in expand-on-hover.uc.js. */
   --eoh-open-duration: 220ms;
   --eoh-close-duration: 160ms;
-  @media -moz-pref("mod.expand-on-hover.animation-duration", "50") { --eoh-open-duration: 50ms; --eoh-close-duration: 50ms; }
-  @media -moz-pref("mod.expand-on-hover.animation-duration", "100") { --eoh-open-duration: 100ms; --eoh-close-duration: 100ms; }
-  @media -moz-pref("mod.expand-on-hover.animation-duration", "150") { --eoh-open-duration: 150ms; --eoh-close-duration: 150ms; }
-  @media -moz-pref("mod.expand-on-hover.animation-duration", "200") { --eoh-open-duration: 200ms; --eoh-close-duration: 200ms; }
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "50") {
+    --eoh-open-duration: 50ms;
+    --eoh-close-duration: 50ms;
+  }
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "100") {
+    --eoh-open-duration: 100ms;
+    --eoh-close-duration: 100ms;
+  }
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "150") {
+    --eoh-open-duration: 150ms;
+    --eoh-close-duration: 150ms;
+  }
+  @media -moz-pref("mod.expand-on-hover.animation-duration", "200") {
+    --eoh-open-duration: 200ms;
+    --eoh-close-duration: 200ms;
+  }
   --eoh-overlap: calc(var(--eoh-collapsed-width) - var(--eoh-expanded-width));
 
-  /* 1. Overlay: the expanded width, minus a negative margin, still adds up to the collapsed width. */
+  /* 1. Overlay: a negative margin cancels the extra width, so the layout keeps the collapsed width. */
   & #navigator-toolbox {
     box-sizing: border-box !important;
     width: var(--eoh-expanded-width) !important;
@@ -42,25 +50,23 @@
     margin-left: var(--eoh-overlap) !important;
   }
 
-  /* Opaque, theme-matched card behind the tabs: reuse Zen's own toolbar background element. */
+  /* Card: Zen's toolbar background element gives an opaque, theme-matched card behind the tabs. */
   & #navigator-toolbox #titlebar {
     position: relative !important;
   }
 
   & #navigator-toolbox #zen-toolbar-background {
     display: flex !important;
-    /* Attached like a drawer: the card fills the sidebar's padding and meets the toolbar above
-     * and the window's left and bottom edges, which keep square corners. Only the top-right
-     * corner is free, and it's square too, so the drawer reads as one straight-edged panel. */
-    inset: 0 calc(-1 * var(--zen-toolbox-padding, 5px)) calc(-1 * var(--zen-toolbox-padding, 5px)) !important;
+    /* The card fills the sidebar padding and meets the toolbar and the window edges.
+     * All corners are square. */
+    inset: 0 calc(-1 * var(--zen-toolbox-padding, 5px))
+      calc(-1 * var(--zen-toolbox-padding, 5px)) !important;
     border-radius: var(--eoh-card-radius) !important;
   }
   --eoh-card-radius: 0;
 
-  /* Bottom buttons: Zen stacks them in a column when collapsed and puts them in one row when
-   * expanded. The row is shorter, so the tab list above would grow, moving the New Tab "+"
-   * pinned to its bottom edge, and every button would move. Keep Zen's collapsed column, and
-   * the bar's collapsed height (measured by the script) as a floor, so nothing moves. */
+  /* Bottom buttons: Zen puts them in one row when expanded, which moves the tab list and buttons.
+   * Keep the collapsed column and the collapsed bar height (measured by the script). */
   & #zen-sidebar-foot-buttons {
     min-height: var(--eoh-foot-height, auto) !important;
     align-items: flex-start !important;
@@ -74,57 +80,69 @@
     & #zen-sidebar-foot-buttons > toolbarbutton {
       margin-inline-start: var(--eoh-foot-shift, 0px) !important;
     }
-    /* ...with the buttons at their collapsed size (Zen shrinks them to 28px when expanded). */
+    /* Keep the buttons at their collapsed size. Zen shrinks them to 28px when expanded. */
     & #zen-sidebar-foot-buttons > .toolbarbutton-1,
-    & #zen-sidebar-foot-buttons > .toolbarbutton-1 > .toolbarbutton-badge-stack {
+    &
+      #zen-sidebar-foot-buttons
+      > .toolbarbutton-1
+      > .toolbarbutton-badge-stack {
       width: var(--tab-collapsed-background-width) !important;
       min-height: var(--tab-min-height) !important;
     }
-    & #zen-sidebar-foot-buttons > .toolbarbutton-1 > .toolbarbutton-badge-stack {
+    &
+      #zen-sidebar-foot-buttons
+      > .toolbarbutton-1
+      > .toolbarbutton-badge-stack {
       justify-content: center !important;
       padding: var(--zen-space-8) !important;
     }
-    /* Zen's collapsed gap under the tab list; without it a full list grows and the "+" pinned to
-     * its bottom edge drops by that much. */
+    /* Keep Zen's collapsed gap under the tab list. Without it, a full list grows and the
+     * New Tab button moves down. */
     & #TabsToolbar-customization-target {
       padding-bottom: var(--zen-toolbox-padding) !important;
     }
-    /* Media player: Zen shows it only while expanded, as its own row above the bottom buttons,
-     * so the tab list got shorter and the tabs moved. Lay it in the empty space beside the bottom
-     * button instead: the list keeps its height and nothing moves. It is positioned against the
-     * tab-list box (Zen's), so it drops by the script-measured distance to the last button's
-     * bottom edge. 6px = the bar's 2px inset + the 4px gap between buttons. (Not measured: the
-     * box only reaches its expanded position after the switch; mediasolo.js checks the gap.)
-     * On hover the card opens across the whole tab column (Zen's own card spans it), not just
-     * the slot: the start edge moves out to the tab highlights' edge while the controls row is
-     * padded by the same amount on the same curve, so the playback buttons stay under the
-     * pointer. The bottom button(s) stay on top and clickable; pointing at one ends the hover.
-     * Zen's 6px card padding and 0.1 outline are trimmed and brightened: beside the button the
-     * favicon sat 22px from its icon, and the card's edge was barely visible on dark themes. */
+    /* Media player: Zen shows it above the bottom buttons only when expanded, which moves the tabs.
+     * Put it in the empty space beside the bottom button, so the tab list keeps its height.
+     * --eoh-media-drop (script) moves it down to the bottom edge of the last bottom button.
+     * On hover, the card opens across the tab column. Its start edge and the controls padding move
+     * by the same amount on the same curve, so the buttons stay under the pointer.
+     * The bottom buttons stay on top and clickable. Pointing at one ends the hover.
+     * Less card padding and a brighter outline, so the card edge shows on dark themes. */
     & #zen-media-controls-toolbar {
       --eoh-media-rest: calc(var(--tab-collapsed-background-width) + 3px);
-      --eoh-media-edge: calc(var(--eoh-tab-inset) - var(--zen-toolbox-padding, 5px)); /* the tab highlights' edge, in this box */
+      --eoh-media-edge: calc(
+        var(--eoh-tab-inset) - var(--zen-toolbox-padding, 5px)
+      ); /* tab highlight edge, in this box */
       --eoh-media-ease: 0.3s cubic-bezier(0.25, 1, 0.5, 1); /* Zen's card hover curve */
       position: absolute !important;
       inset-inline: 0 !important;
       bottom: calc(-1 * var(--eoh-media-drop, 0px)) !important;
-      height: var(--tab-min-height) !important; /* Zen stacks cards from the bottom; on hover they grow upward */
+      height: var(
+        --tab-min-height
+      ) !important; /* Zen stacks cards from the bottom, so they grow upward on hover */
       margin-inline: var(--eoh-media-rest) var(--eoh-media-edge) !important;
       transition: margin-inline-start var(--eoh-media-ease) !important;
-      z-index: 1 !important; /* under the button row (z-index 2); its empty part lets the pointer through, below */
+      z-index: 1 !important; /* below the button row (z-index 2), which lets the pointer through its empty part */
       & .zen-media-card {
         padding-inline-start: 3px !important;
-        outline-color: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.24)) !important;
+        outline-color: light-dark(
+          rgba(0, 0, 0, 0.12),
+          rgba(255, 255, 255, 0.24)
+        ) !important;
       }
       & .zen-media-controls-hbox {
         transition: padding-inline-start var(--eoh-media-ease) !important;
       }
       &:hover {
-        /* --eoh-media-widen (script): 0 with stacked bottom buttons, where it stays in the slot */
-        --eoh-media-open: calc((var(--eoh-media-rest) - var(--eoh-media-edge)) * var(--eoh-media-widen, 1));
-        margin-inline-start: calc(var(--eoh-media-rest) - var(--eoh-media-open)) !important;
-        /* Every card, the stacked-behind ones fanned out above too, keeps its controls in the
-         * front card's columns, favicon included. */
+        /* --eoh-media-widen (script) is 0 with stacked bottom buttons: the card stays in its slot. */
+        --eoh-media-open: calc(
+          (var(--eoh-media-rest) - var(--eoh-media-edge)) *
+            var(--eoh-media-widen, 1)
+        );
+        margin-inline-start: calc(
+          var(--eoh-media-rest) - var(--eoh-media-open)
+        ) !important;
+        /* All cards, also the stacked cards above, keep their controls in the front card's columns. */
         & .zen-media-controls-hbox {
           padding-inline-start: var(--eoh-media-open) !important;
         }
@@ -138,93 +156,138 @@
     }
   }
 
-  /* Rows reach both edges of the card, so the far left/right of a row is clickable too.
-   * (The scrollbar gutter is removed by the script: a user sheet can't reach it via ::part.) */
-  & #navigator-toolbox .zen-workspace-tabs-section:not(.zen-current-workspace-indicator, .zen-essentials-container) {
+  /* Rows reach both card edges, so the full row width is clickable.
+   * The script removes the scrollbar gutter, because a user sheet cannot reach its ::part. */
+  &
+    #navigator-toolbox
+    .zen-workspace-tabs-section:not(
+      .zen-current-workspace-indicator,
+      .zen-essentials-container
+    ) {
     padding-inline: 0 !important;
   }
-  /* New Tab row: full-width click area too. Its hover background keeps the same inset as the
-   * tab highlights via a transparent border (clickable, but not painted). */
+  /* New Tab button: full-width click area. A transparent border keeps its hover background
+   * at the tab highlight inset. */
   & #navigator-toolbox #tabbrowser-arrowscrollbox-periphery {
     margin-inline: 0 !important;
   }
-  & #navigator-toolbox #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button {
+  &
+    #navigator-toolbox
+    #tabbrowser-arrowscrollbox-periphery
+    > #tabs-newtab-button {
     margin-inline: 0 !important;
     border-inline: var(--eoh-tab-inset) solid transparent !important;
     background-clip: padding-box !important;
   }
 
-  /* Close button (and a pinned tab's unload "−", which takes its place): a smaller mark like
-   * Firefox's "×", kept a little inside the highlight's edge. */
-  & #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+  /* Close button and pinned-tab unload button ("−"): a smaller mark, like Firefox's "×",
+   * a little inside the highlight edge. */
+  &
+    #navigator-toolbox
+    .tabbrowser-tab
+    > .tab-stack
+    > .tab-content
+    > :is(.tab-close-button, .tab-reset-button) {
     --zen-tab-button-line-length: 10px !important;
-    margin-inline-end: calc(var(--eoh-tab-inset) - 3px) !important; /* ~5px inside the highlight */
+    margin-inline-end: calc(
+      var(--eoh-tab-inset) - 3px
+    ) !important; /* ~5px inside the highlight */
   }
 
-  /* Zen collapses the close/reset button until the tab is hovered, so pointing at a tab (e.g.
-   * to click it) made the "×" slide in and the title shrink. Keep its slot and just hide it,
-   * so it appears in place and nothing moves. */
-  & #navigator-toolbox .tabbrowser-tab:not(:hover, [multiselected][selected]) > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+  /* Zen collapses the close button until hover, which makes the title shrink on hover.
+   * Keep the button space and hide the button, so nothing moves. */
+  &
+    #navigator-toolbox
+    .tabbrowser-tab:not(:hover, [multiselected][selected])
+    > .tab-stack
+    > .tab-content
+    > :is(.tab-close-button, .tab-reset-button) {
     visibility: hidden !important;
   }
-  /* That slot left an empty strip at the end of every row, so let the title run under it and
-   * fade out beneath the "×" only while the button shows. */
-  & #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+  /* Let the title run under the close button. Fade the title out only while the button shows. */
+  &
+    #navigator-toolbox
+    .tabbrowser-tab
+    > .tab-stack
+    > .tab-content
+    > :is(.tab-close-button, .tab-reset-button) {
     margin-inline-start: -24px !important;
   }
-  & #navigator-toolbox .tabbrowser-tab:is(:hover, [multiselected][selected]) > .tab-stack > .tab-content > .tab-label-container {
-    mask-image: linear-gradient(to left, transparent 22px, black 44px) !important;
+  &
+    #navigator-toolbox
+    .tabbrowser-tab:is(:hover, [multiselected][selected])
+    > .tab-stack
+    > .tab-content
+    > .tab-label-container {
+    mask-image: linear-gradient(
+      to left,
+      transparent 22px,
+      black 44px
+    ) !important;
   }
 
-  /* ...except the pinned/regular separator row (line + "Clear"), which isn't a tab. */
+  /* The separator row between pinned and normal tabs keeps its side padding. It is not a tab. */
   & #navigator-toolbox .pinned-tabs-container-separator {
     padding-inline: calc(var(--zen-toolbox-padding, 5px) * 2) !important;
   }
 
-  /* Tab highlight (current/hovered tab) while hover-expanded: slightly rounded, inset from the
-   * card's edges. Only the background changes, so icons and labels stay where they are. */
-  & #navigator-toolbox .tabbrowser-tab:not([zen-essential], tab-group[split-view-group] *) > .tab-stack > .tab-background {
+  /* Tab highlight: rounded and inset from the card edges.
+   * Only the background changes, so icons and labels do not move. */
+  &
+    #navigator-toolbox
+    .tabbrowser-tab:not([zen-essential], tab-group[split-view-group] *)
+    > .tab-stack
+    > .tab-background {
     border-radius: var(--eoh-tab-radius) !important;
     margin-inline: var(--eoh-tab-inset) !important;
-    &::before, &::after {
+    &::before,
+    &::after {
       border-radius: var(--eoh-tab-radius) !important;
     }
   }
-  /* Essentials rows (see section 3) get the same corners. */
-  & #navigator-toolbox .tabbrowser-tab[zen-essential] > .tab-stack > .tab-background {
+  /* Essentials get the same corners. */
+  &
+    #navigator-toolbox
+    .tabbrowser-tab[zen-essential]
+    > .tab-stack
+    > .tab-background {
     border-radius: var(--eoh-tab-radius) !important;
-    &::before, &::after {
+    &::before,
+    &::after {
       border-radius: var(--eoh-tab-radius) !important;
     }
   }
-  /* Folder rows: Zen draws their hover/selected highlight 2px inside the row with 14px corners,
-   * so it didn't line up with the tab highlights above and below. Same box and corners as a
-   * tab's: the row starts --eoh-folder-shift in from the card edge and runs to its end. */
+  /* Folder rows: use the same highlight box and corners as tabs.
+   * The row starts --eoh-folder-shift in from the card edge. */
   & #navigator-toolbox zen-folder > .tab-group-label-container::before {
-    inset-inline: calc(var(--eoh-tab-inset) - var(--eoh-folder-shift, 0px)) var(--eoh-tab-inset) !important;
+    inset-inline: calc(var(--eoh-tab-inset) - var(--eoh-folder-shift, 0px))
+      var(--eoh-tab-inset) !important;
     border-radius: var(--eoh-tab-radius) !important;
   }
-  /* Folder name and space name: same text size as the tab titles (Zen makes the space name
-   * 13px) and starting at the same x (folder names were 1px short of it). */
-  & #navigator-toolbox zen-folder > .tab-group-label-container > .tab-group-label {
+  /* Folder name and space name: same text size and start position as the tab titles. */
+  &
+    #navigator-toolbox
+    zen-folder
+    > .tab-group-label-container
+    > .tab-group-label {
     margin-inline-start: 1px !important;
   }
   & #navigator-toolbox .zen-current-workspace-indicator {
     font-size: inherit !important;
   }
 
-  /* 6px from the card edge plus the section padding the rows no longer have. */
+  /* Tab highlight inset: 6px from the card edge plus the section padding that the rows lost. */
   --eoh-tab-inset: calc(6px + var(--zen-toolbox-padding, 5px));
   --eoh-tab-radius: 6px;
 
-  /* Resizing a temporary overlay would save a new sidebar width, so hide the splitter. */
+  /* Hide the splitter. A resize of the overlay saves a new sidebar width. */
   & #zen-sidebar-splitter {
     display: none !important;
   }
 
-  /* 2. Mirror Zen's collapsed-only layout fixes (zen-tabs.css "Very Special Occasions"), using
-   *    the collapsed width measured right before expanding. Without them the top toolbar would
-   *    shift. In every case the overlay starts below the top toolbar so it never covers it. */
+  /* 2. Copy Zen's collapsed-only layout fixes (zen-tabs.css "Very Special Occasions"), so the top
+   *    toolbar does not move. They use the collapsed width that the script measures.
+   *    The overlay always starts below the top toolbar. */
 
   /* Right sidebar + standard buttons  |  Left sidebar + reversed buttons */
   &[zen-right-side="true"]:not([zen-window-buttons-reversed="true"]),
@@ -242,7 +305,14 @@
     }
 
     /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
-    & #zen-sidebar-top-buttons:not(:has(#zen-sidebar-top-buttons-customization-target > *:not(#zen-sidebar-top-buttons-separator), .titlebar-buttonbox-container)) {
+    &
+      #zen-sidebar-top-buttons:not(
+        :has(
+          #zen-sidebar-top-buttons-customization-target
+            > *:not(#zen-sidebar-top-buttons-separator),
+          .titlebar-buttonbox-container
+        )
+      ) {
       max-height: 0 !important;
       min-height: 0 !important;
       opacity: 0 !important;
@@ -251,13 +321,16 @@
     }
   }
 
-  &[zen-right-side="true"]:not([zen-window-buttons-reversed="true"]) .titlebar-buttonbox-container {
+  &[zen-right-side="true"]:not([zen-window-buttons-reversed="true"])
+    .titlebar-buttonbox-container {
     margin-right: calc(-1 * var(--eoh-collapsed-width)) !important;
   }
 
   &:not([zen-right-side="true"])[zen-window-buttons-reversed="true"] {
     & .titlebar-buttonbox-container {
-      margin-left: calc(-1 * var(--eoh-collapsed-width) + var(--eoh-collapsed-padding)) !important;
+      margin-left: calc(
+        -1 * var(--eoh-collapsed-width) + var(--eoh-collapsed-padding)
+      ) !important;
     }
 
     & #zen-appcontent-navbar-container {
@@ -266,8 +339,8 @@
   }
 
   /* Left sidebar + standard buttons  |  Right sidebar + reversed buttons:
-   * Zen pads the titlebar down and stretches the nav-bar over the collapsed sidebar. We move
-   * that padding to a margin (same tab position) so the overlay doesn't cover the nav-bar. */
+   * Zen pads the titlebar down and stretches the nav-bar over the collapsed sidebar.
+   * Change that padding to a margin, so the overlay does not cover the nav-bar. */
   &:not([zen-right-side="true"]):not([zen-window-buttons-reversed="true"]),
   &[zen-right-side="true"][zen-window-buttons-reversed="true"] {
     & #navigator-toolbox {
@@ -275,44 +348,56 @@
     }
 
     & #nav-bar {
-      width: calc(100% + var(--eoh-collapsed-width) - var(--zen-element-separation)) !important;
+      width: calc(
+        100% + var(--eoh-collapsed-width) - var(--zen-element-separation)
+      ) !important;
     }
   }
 
-  &:not([zen-right-side="true"]):not([zen-window-buttons-reversed="true"]) #nav-bar {
-    margin-left: calc(-1 * var(--eoh-collapsed-width) + var(--zen-element-separation) + 4px) !important;
+  &:not([zen-right-side="true"]):not([zen-window-buttons-reversed="true"])
+    #nav-bar {
+    margin-left: calc(
+      -1 * var(--eoh-collapsed-width) + var(--zen-element-separation) + 4px
+    ) !important;
   }
 
-  /* 3. Keep icons in place (default, like Firefox): pin the collapsed geometry of the rows whose
-   *    height differs between Zen's collapsed and expanded layouts, so nothing moves vertically;
-   *    only labels appear. The values are measured by the script right before expanding.
-   *    Keeping the essentials box at its collapsed size also means Zen's essentials
-   *    ResizeObserver doesn't re-pad the tab list on every hover. */
+  /* 3. Keep icons in place (default, like Firefox): keep the collapsed size and position of rows
+   *    that change between Zen's layouts. Only labels appear. The script measures the values.
+   *    The essentials box keeps its collapsed size, so Zen's essentials ResizeObserver
+   *    does not pad the tab list again on each hover. */
   @media not -moz-pref("mod.expand-on-hover.zen-layout") {
     --zen-workspace-indicator-height: var(--eoh-indicator-height) !important;
 
-    /* Essentials become full-width rows with their title, like Firefox's pinned tabs in its
-     * expanded sidebar: one per row at the collapsed row height (nothing below moves), the
-     * icon kept where it was, the title next to it. */
+    /* Essentials: full-width rows with a title, like Firefox's expanded pinned tabs.
+     * One per row at the collapsed row height. The icon stays in place. */
     & .zen-essentials-container:not([hidden]) {
       grid-template-columns: 1fr !important;
       justify-content: center !important;
       padding: 0 !important;
-      width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
-      min-width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
-      max-width: calc(var(--eoh-expanded-width) - var(--eoh-essentials-gap)) !important;
+      width: calc(
+        var(--eoh-expanded-width) - var(--eoh-essentials-gap)
+      ) !important;
+      min-width: calc(
+        var(--eoh-expanded-width) - var(--eoh-essentials-gap)
+      ) !important;
+      max-width: calc(
+        var(--eoh-expanded-width) - var(--eoh-essentials-gap)
+      ) !important;
       translate: var(--eoh-essentials-shift, 0px) 0 !important;
-      /* Zen clips this row; that cut off the invisible far-left click strip (see the essential
-       * ::before rule further down). Don't make this row positioned: Zen's layout then pushed
-       * every row below it down by one row. */
+      /* Zen clips this row, which cuts off the far-left click area of each essential.
+       * Do not make this row positioned: then Zen moves each row below it down by one row. */
       overflow: visible !important;
     }
-    /* (see the essential-tab ::before rule after this block for the far-left click area) */
+    /* Containing block for the far-left click area. See the essential ::before rule below. */
     & #navigator-toolbox .tabbrowser-tab[zen-essential] {
       position: relative !important;
     }
 
-    & #navigator-toolbox .tabbrowser-tab[zen-essential] > .tab-stack > .tab-content {
+    &
+      #navigator-toolbox
+      .tabbrowser-tab[zen-essential]
+      > .tab-stack
+      > .tab-content {
       justify-content: flex-start !important;
       margin-inline-start: var(--eoh-essential-icon-shift, 0px) !important;
     }
@@ -321,7 +406,11 @@
       display: flex !important;
     }
 
-    & #navigator-toolbox .tabbrowser-tab[zen-essential] > .tab-stack > .tab-background {
+    &
+      #navigator-toolbox
+      .tabbrowser-tab[zen-essential]
+      > .tab-stack
+      > .tab-background {
       margin-inline: var(--eoh-tab-inset) !important;
     }
 
@@ -334,34 +423,65 @@
       --tab-min-height: var(--eoh-essentials-min-height) !important;
     }
 
-    /* Collapsed folders' children aren't indented, so don't indent them here either (icons
-     * would move otherwise). Zen also sets this variable from JS; !important wins over it. */
-    & #navigator-toolbox :is(zen-folder, zen-folder > .tab-group-container > *) {
+    /* No folder indent, as in the collapsed sidebar, so icons do not move.
+     * !important: Zen also sets this variable from JS. */
+    &
+      #navigator-toolbox
+      :is(zen-folder, zen-folder > .tab-group-container > *) {
       --zen-folder-indent: 0px !important;
     }
 
-    /* Four mutually exclusive kinds of tab, each with its own measured shift. */
-    & #navigator-toolbox .tabbrowser-tab:not([zen-essential], [pinned], zen-folder *, tab-group[split-view-group] *) > .tab-stack > .tab-content {
+    /* Four separate kinds of tab. Each kind gets its own measured shift. */
+    &
+      #navigator-toolbox
+      .tabbrowser-tab:not(
+        [zen-essential],
+        [pinned],
+        zen-folder *,
+        tab-group[split-view-group] *
+      )
+      > .tab-stack
+      > .tab-content {
       margin-inline-start: var(--eoh-icon-shift, 0px) !important;
     }
 
-    & #navigator-toolbox .tabbrowser-tab[pinned]:not([zen-essential], zen-folder *, tab-group[split-view-group] *) > .tab-stack > .tab-content {
+    &
+      #navigator-toolbox
+      .tabbrowser-tab[pinned]:not(
+        [zen-essential],
+        zen-folder *,
+        tab-group[split-view-group] *
+      )
+      > .tab-stack
+      > .tab-content {
       margin-inline-start: var(--eoh-pinned-shift, 0px) !important;
     }
 
-    & #navigator-toolbox .tabbrowser-tab:is(zen-folder *):not([zen-essential], tab-group[split-view-group] *) > .tab-stack > .tab-content {
+    &
+      #navigator-toolbox
+      .tabbrowser-tab:is(zen-folder *):not(
+        [zen-essential],
+        tab-group[split-view-group] *
+      )
+      > .tab-stack
+      > .tab-content {
       margin-inline-start: var(--eoh-folder-tab-shift, 0px) !important;
     }
 
-    & #navigator-toolbox tab-group[split-view-group] .tabbrowser-tab:not([zen-essential]) > .tab-stack > .tab-content {
+    &
+      #navigator-toolbox
+      tab-group[split-view-group]
+      .tabbrowser-tab:not([zen-essential])
+      > .tab-stack
+      > .tab-content {
       margin-inline-start: var(--eoh-split-shift, 0px) !important;
     }
 
     & #navigator-toolbox zen-folder > .tab-group-label-container {
       margin-inline-start: var(--eoh-folder-shift, 0px) !important;
     }
-    /* Open folders: their tabs line up with the loose tabs (icons never move), so a faint line
-     * in the left margin, beside the highlights, shows which tabs are in the folder. */
+    /* Open folders: their tabs align with the other tabs. A faint line in the left margin
+     * shows which tabs are in the folder. */
     & #navigator-toolbox zen-folder:not([collapsed]) > .tab-group-container {
       position: relative !important;
       &::before {
@@ -370,27 +490,38 @@
         inset-block: 4px !important;
         inset-inline-start: calc(var(--eoh-tab-inset) / 2) !important;
         width: 1px !important;
-        background: color-mix(in srgb, currentColor 35%, transparent) !important;
+        background: color-mix(
+          in srgb,
+          currentColor 35%,
+          transparent
+        ) !important;
         pointer-events: none !important;
       }
     }
-    /* Sound: collapsed, Zen shows a speaker badge on the favicon's corner; expanded, it swaps
-     * it for a button after the favicon and pushes the title right. Keep the badge, as Firefox
-     * does with its own expand-on-hover (clicking it still mutes). */
+    /* Sound: expanded, Zen replaces the speaker badge with a button that moves the title.
+     * Keep the badge, like Firefox. A click on the badge still mutes. */
     & #navigator-toolbox .tabbrowser-tab .tab-audio-button {
       display: none !important;
     }
-    & #navigator-toolbox .tabbrowser-tab:not([crashed]) .tab-icon-overlay:is([soundplaying], [muted], [activemedia-blocked]) {
+    &
+      #navigator-toolbox
+      .tabbrowser-tab:not([crashed])
+      .tab-icon-overlay:is([soundplaying], [muted], [activemedia-blocked]) {
       display: flex !important;
     }
-    /* Collapsed, Zen draws the open-folder picture 1px left and 1px lower than expanded (the
-     * icon's box doesn't move, so the shift above can't see it). Keep the collapsed offset. */
-    & #navigator-toolbox zen-folder > .tab-group-label-container > .tab-group-folder-icon svg[state="open"] {
+    /* Keep the collapsed offset of the open-folder icon. The measured shift does not include it,
+     * because the icon box does not move. */
+    &
+      #navigator-toolbox
+      zen-folder
+      > .tab-group-label-container
+      > .tab-group-folder-icon
+      svg[state="open"] {
       transform: translate(-2px) !important;
     }
 
-    /* Space row: Zen swaps the collapsed letter/icon ("S") for the name when expanded, which
-     * read as a flash. Keep the letter where it was and let the name fade in next to it. */
+    /* Space row: Zen replaces the letter or icon with the name when expanded.
+     * Keep the letter in place and let the name fade in next to it. */
     & #navigator-toolbox .zen-current-workspace-indicator-icon[no-icon="true"] {
       display: flex !important;
     }
@@ -399,46 +530,57 @@
       margin-inline-start: var(--eoh-indicator-shift, 0px) !important;
     }
 
-    /* Zen swaps the space letter/icon for a "fold pinned tabs" arrow when the row is hovered
-     * and while pinned tabs are folded. Keep the letter/icon in place and draw the arrow at the
-     * row's end, on hover only, instead (in place, the two overlapped), so clicking the row visibly folds.
-     * Zen's behaviour stays while the icon picker is open. */
-    & #navigator-toolbox .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) {
-      position: static !important; /* the arrow positions against the row */
+    /* Zen replaces the space letter with a "fold pinned tabs" arrow on hover and while folded.
+     * Keep the letter in place. Show the arrow at the row end, on hover only.
+     * Zen's behavior stays while the icon picker is open. */
+    &
+      #navigator-toolbox
+      .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) {
+      position: static !important; /* the row is the arrow's containing block */
       & .zen-current-workspace-indicator-icon {
         display: flex !important;
       }
       & .zen-current-workspace-indicator-chevron {
         display: none !important;
         position: absolute !important;
-        /* left of Zen's "..." space menu button, which shows at the row's end on hover */
+        /* left of Zen's "..." space menu button, which shows at the row end on hover */
         inset-inline-end: calc(var(--eoh-tab-inset) + 34px) !important;
         top: 50% !important;
         translate: 0 -50% !important;
       }
     }
-    /* Only on hover, also while folded: folded pinned tabs inside folders look the same as unfolded. */
-    & #navigator-toolbox zen-workspace:is([haspinnedtabs], [collapsedpinnedtabs]) .zen-current-workspace-indicator:hover .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"]) .zen-current-workspace-indicator-chevron {
+    /* Show the arrow on hover only, also while folded. */
+    &
+      #navigator-toolbox
+      zen-workspace:is([haspinnedtabs], [collapsedpinnedtabs])
+      .zen-current-workspace-indicator:hover
+      .zen-current-workspace-indicator-stack:not([zen-emoji-open="true"])
+      .zen-current-workspace-indicator-chevron {
       display: flex !important;
       opacity: 1 !important;
     }
-    /* Long space names stop short of the arrow (always, so they don't change on hover). */
+    /* Long space names stop before the arrow, also without hover, so they do not change. */
     & #navigator-toolbox .zen-current-workspace-indicator-name {
       margin-inline-end: 24px !important;
     }
 
-    /* Zen pulls the name back over the (normally hidden) letter with a negative margin, and its
-     * row-hover rule drops that margin, so the name jumped. Same spacing in both states: the
-     * name starts just after the letter, in line with the tab titles. */
-    & #navigator-toolbox .zen-current-workspace-indicator-stack[no-icon="true"] {
+    /* Zen changes the name margin on row hover. Use one spacing in both states:
+     * the name starts after the letter, in line with the tab titles. */
+    &
+      #navigator-toolbox
+      .zen-current-workspace-indicator-stack[no-icon="true"] {
       margin-inline-end: 0 !important;
     }
-    & #navigator-toolbox .zen-current-workspace-indicator-stack[no-icon="true"] ~ .zen-current-workspace-indicator-name {
-      margin-inline-start: calc(10px - var(--indicator-gap, 9px)) !important; /* row gap included */
+    &
+      #navigator-toolbox
+      .zen-current-workspace-indicator-stack[no-icon="true"]
+      ~ .zen-current-workspace-indicator-name {
+      margin-inline-start: calc(
+        10px - var(--indicator-gap, 9px)
+      ) !important; /* row gap included */
     }
 
-    /* Shift the "+" itself (a margin can go negative), not the button, so the button still
-     * covers the row's full width. */
+    /* Move the "+" icon, not the New Tab button, so the button keeps the full row width. */
     & #navigator-toolbox #tabs-newtab-button > .toolbarbutton-icon {
       margin-inline-start: var(--eoh-newtab-shift, 0px) !important;
     }
@@ -449,18 +591,15 @@
     }
   }
 
-  /* Zen slides the space icon when its row changes; with icons kept in place that reads as a
-   * twitch, so skip it while the overlay is open. */
+  /* Stop Zen's space icon transition while the overlay is open. Icons stay in place. */
   & .zen-current-workspace-indicator-stack {
     transition: none !important;
   }
 
-  /* 4. Animation: two compositor-only transforms, so it stays smooth even while Zen lays out
-   *    a long tab list or the CPU is busy. A counter-translated reveal: the toolbox clips its
-   *    content and slides so that its clipping edge sweeps from the collapsed strip to the
-   *    full width, while #titlebar slides the opposite way by the same amount, so the content,
-   *    and every icon, stays still on screen; only the edge moves, uncovering the titles.
-   *    Closing reverses it; the script drops the expanded state once it has finished. */
+  /* 4. Animation: two compositor-only transforms, so it stays smooth when the CPU is busy.
+   *    The toolbox clips its content and slides, so its edge moves from collapsed to full width.
+   *    #titlebar slides the opposite way by the same distance, so the content stays still.
+   *    Closing reverses this. The script removes the expanded state when it ends. */
   & #navigator-toolbox {
     overflow: clip !important;
     overflow-clip-margin: 12px !important; /* room for the card's shadow */
@@ -468,7 +607,9 @@
 
   --eoh-edge-from: calc(var(--eoh-collapsed-width) - var(--eoh-expanded-width));
   &[zen-right-side="true"] {
-    --eoh-edge-from: calc(var(--eoh-expanded-width) - var(--eoh-collapsed-width));
+    --eoh-edge-from: calc(
+      var(--eoh-expanded-width) - var(--eoh-collapsed-width)
+    );
   }
 
   @media not -moz-pref("mod.expand-on-hover.disable-animation") {
@@ -477,82 +618,124 @@
       --eoh-close-ease: cubic-bezier(0.5, 0, 0.75, 0);
 
       & #navigator-toolbox {
-        animation: eoh-edge-in var(--eoh-open-duration) var(--eoh-open-ease) backwards !important;
+        animation: eoh-edge-in var(--eoh-open-duration) var(--eoh-open-ease)
+          backwards !important;
       }
 
       & #navigator-toolbox > #titlebar {
-        animation: eoh-content-in var(--eoh-open-duration) var(--eoh-open-ease) backwards !important;
+        animation: eoh-content-in var(--eoh-open-duration) var(--eoh-open-ease)
+          backwards !important;
       }
 
       &[zen-eoh-closing] #navigator-toolbox {
-        animation: eoh-edge-out var(--eoh-close-duration) var(--eoh-close-ease) forwards !important;
+        animation: eoh-edge-out var(--eoh-close-duration) var(--eoh-close-ease)
+          forwards !important;
       }
 
       &[zen-eoh-closing] #navigator-toolbox > #titlebar {
-        animation: eoh-content-out var(--eoh-close-duration) var(--eoh-close-ease) forwards !important;
+        animation: eoh-content-out var(--eoh-close-duration)
+          var(--eoh-close-ease) forwards !important;
       }
     }
   }
 
-  /* Keep the open to just the two animations above. Our changes to the separator padding and
-   * the "×" size would otherwise start one of Zen's transitions per row on every open (~200
-   * with 100 tabs), all on the main thread, which stutters on a busy CPU. */
+  /* Stop Zen's transitions on the separator padding and the "×" size. Otherwise each open
+   * starts one transition per row on the main thread, which stutters on a busy CPU. */
   & #navigator-toolbox .pinned-tabs-container-separator {
     transition: none !important;
   }
 }
 
-/* (Top-level: nested rules can't carry pseudo-elements reliably.) */
-:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button)::before,
-:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button)::after {
+/* Same for the "×" lines. Top-level rule: nested rules do not support pseudo-elements reliably. */
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab
+  > .tab-stack
+  > .tab-content
+  > :is(.tab-close-button, .tab-reset-button)::before,
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab
+  > .tab-stack
+  > .tab-content
+  > :is(.tab-close-button, .tab-reset-button)::after {
   transition: none !important;
 }
 
 @keyframes eoh-edge-in {
-  from { transform: translateX(var(--eoh-edge-from)); }
-  to   { transform: none; }
+  from {
+    transform: translateX(var(--eoh-edge-from));
+  }
+  to {
+    transform: none;
+  }
 }
 
 @keyframes eoh-content-in {
-  from { transform: translateX(calc(-1 * var(--eoh-edge-from))); }
-  to   { transform: none; }
+  from {
+    transform: translateX(calc(-1 * var(--eoh-edge-from)));
+  }
+  to {
+    transform: none;
+  }
 }
 
 @keyframes eoh-edge-out {
-  from { transform: none; }
-  to   { transform: translateX(var(--eoh-edge-from)); }
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(var(--eoh-edge-from));
+  }
 }
 
 @keyframes eoh-content-out {
-  from { transform: none; }
-  to   { transform: translateX(calc(-1 * var(--eoh-edge-from))); }
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(calc(-1 * var(--eoh-edge-from)));
+  }
 }
 
-/* Collapsed sidebar: Zen dims the space row (its letter/icon) to 40%, which can read as an
- * empty gap on dark themes, and made it jump to full brightness whenever the hover overlay
- * opened. Show it at full strength, like the overlay does. */
-:root:not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .zen-current-workspace-indicator {
+/* Collapsed sidebar: show the space row at full opacity, as in the overlay.
+ * Zen dims it to 40%, which looks empty on dark themes. */
+:root:not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .zen-current-workspace-indicator {
   opacity: 1 !important;
 }
 
-/* Collapsed strip: Zen shows a small "×" badge on a tab's corner while it's hovered, so it
- * flashed during the delay before the overlay opens. Firefox's collapsed sidebar has none, and
- * tabs are closed from the overlay instead. Only while the mod is enabled. */
-:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-content > :is(.tab-close-button, .tab-reset-button) {
+/* Collapsed sidebar: hide Zen's "×" badge on a hovered tab. It flashes before the overlay opens.
+ * Close tabs from the overlay. Only while the mod is enabled. */
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not(
+    [zen-compact-mode="true"]
+  )
+  #navigator-toolbox
+  .tabbrowser-tab
+  > .tab-stack
+  > .tab-content
+  > :is(.tab-close-button, .tab-reset-button) {
   display: none !important;
 }
 
-/* Speaker badge (kept in both states, see "Sound" above): Firefox paints its glyph with
- * --toolbox-text-color, which Zen doesn't set (Zen's is --toolbox-textcolor), so on light themes
- * it was white on the white disc. Both states, so the badge doesn't change on hover. */
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:not([crashed]) .tab-icon-overlay:is([soundplaying], [muted], [activemedia-blocked]) {
+/* Speaker badge: Firefox colors the glyph with --toolbox-text-color. Zen sets --toolbox-textcolor
+ * instead, so the glyph is white on white on light themes. Both states, so it does not change. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab:not([crashed])
+  .tab-icon-overlay:is([soundplaying], [muted], [activemedia-blocked]) {
   color: var(--toolbox-textcolor) !important;
 }
 
-/* Collapsed strip: hovering the space row makes Zen swap the letter for its "…" space-menu
- * button, which flashed during the delay before the overlay opens. Keep the letter; the menu
- * is on the overlay's space row (and right-click). Zen's own behaviour while the menu is open. */
-:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .zen-current-workspace-indicator:not([open="true"]) {
+/* Collapsed sidebar: on hover, Zen replaces the space letter with its "…" space menu button.
+ * It flashes before the overlay opens. Keep the letter. The overlay space row has the menu.
+ * Zen's behavior stays while the menu is open. */
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not(
+    [zen-compact-mode="true"]
+  )
+  #navigator-toolbox
+  .zen-current-workspace-indicator:not([open="true"]) {
   & .zen-current-workspace-indicator-icon {
     display: flex !important;
   }
@@ -561,81 +744,147 @@
   }
 }
 
-/* Tile design (collapsed and expanded alike):
- *  - Tiles are rounded 6px, the same collapsed and expanded (the overlay card itself is square).
- *  - Three steps of one edge, drawn in the text colour so they read on light and dark themes
- *    alike: resting essential (half of Zen's tile fill, 6% edge) < hovered essential (the resting
- *    fill plus a 9% text-colour tint, 14%) < current tab (the theme's colour, 30%). The edge is the non-colour cue (WCAG 1.4.11)
- *    that keeps the current tab apart from essentials; a shadow vanishes on dark themes. */
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background {
+/* Tiles, collapsed and expanded:
+ *  - Tiles have 6px corners. The overlay card has square corners.
+ *  - The tile edge uses the text color in three steps: resting essential 6%,
+ *    hovered essential 14%, current tab 30%.
+ *  - Resting essentials use half of Zen's tile fill. Hovered essentials add a 9% text-color tint.
+ *  - The edge shows the current tab without color (WCAG 1.4.11). A shadow does not show on dark themes. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab
+  > .tab-stack
+  > .tab-background {
   border-radius: 6px !important;
 }
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background::before,
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab > .tab-stack > .tab-background::after {
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab
+  > .tab-stack
+  > .tab-background::before,
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab
+  > .tab-stack
+  > .tab-background::after {
   border-radius: 6px !important;
 }
-:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox #zen-toolbar-background::before,
-:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox #zen-toolbar-background::after {
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"])
+  #navigator-toolbox
+  #zen-toolbar-background::before,
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"])
+  #navigator-toolbox
+  #zen-toolbar-background::after {
   border-radius: var(--eoh-card-radius) !important;
 }
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:is([visuallyselected], [multiselected="true"]):not(tab-group[split-view-group] *) > .tab-stack > .tab-background {
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab:is([visuallyselected], [multiselected="true"]):not(
+    tab-group[split-view-group] *
+  )
+  > .tab-stack
+  > .tab-background {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent) !important;
 }
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab[zen-essential]:not([visuallyselected], [multiselected="true"], :hover) > .tab-stack > .tab-background {
-  background: color-mix(in srgb, var(--zen-toolbar-element-bg) 50%, transparent) !important;
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab[zen-essential]:not(
+    [visuallyselected],
+    [multiselected="true"],
+    :hover
+  )
+  > .tab-stack
+  > .tab-background {
+  background: color-mix(
+    in srgb,
+    var(--zen-toolbar-element-bg) 50%,
+    transparent
+  ) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 6%, transparent) !important;
 }
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab[zen-essential]:hover:not([visuallyselected], [multiselected="true"]) > .tab-stack > .tab-background {
-  /* Zen's own essential hover fill barely differs from the resting one on dark themes. */
-  background: linear-gradient(color-mix(in srgb, currentColor 9%, transparent) 0 0),
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  .tabbrowser-tab[zen-essential]:hover:not(
+    [visuallyselected],
+    [multiselected="true"]
+  )
+  > .tab-stack
+  > .tab-background {
+  /* On dark themes, Zen's essential hover fill is almost the same as the resting fill. */
+  background:
+    linear-gradient(color-mix(in srgb, currentColor 9%, transparent) 0 0),
     color-mix(in srgb, var(--zen-toolbar-element-bg) 50%, transparent) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent) !important;
 }
 
-/* Collapsed strip: a little more room around the highlight tiles, which otherwise run close
- * to the strip's edges and to each other: 48x36 -> 42x32 (9px from the strip edges, 4px
- * between stacked tiles). Only the painted background shrinks, so the tab's size and the
- * icon position stay exactly as Zen lays them out. */
-:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:not(tab-group[split-view-group] *) > .tab-stack > .tab-background {
-  /* Fixed: a % width here feeds back into the tab's own width (the tab sizes to it). */
+/* Collapsed sidebar: smaller highlight tiles, 48x36 -> 42x32, for more space around them.
+ * Only the painted background shrinks, so the tab size and icon position do not change. */
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not(
+    [zen-compact-mode="true"]
+  )
+  #navigator-toolbox
+  .tabbrowser-tab:not(tab-group[split-view-group] *)
+  > .tab-stack
+  > .tab-background {
+  /* Fixed width: the tab sizes to its background, so a % width loops back. */
   width: 42px !important;
   min-width: 0 !important;
   margin-inline: auto !important;
-  /* 4px shorter with 2px more margin each side, so the row keeps Zen's height (36 + 2x2 = 40
-   * today); follows Zen's tab height if an update changes it. */
+  /* 4px shorter with 2px more margin on each side, so the row keeps Zen's tab height. */
   height: calc(var(--tab-min-height, 36px) - 4px) !important;
   min-height: 0 !important;
   margin-block: 4px !important;
 }
-/* The tab sizes to its background; pad it back to Zen's width so the click target stays the
- * same size as without the mod (only the painted tile is smaller). */
-:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox .tabbrowser-tab:not([zen-essential], tab-group[split-view-group] *) {
+/* Pad the tab back to Zen's width, so the click target keeps its size. */
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not(
+    [zen-compact-mode="true"]
+  )
+  #navigator-toolbox
+  .tabbrowser-tab:not([zen-essential], tab-group[split-view-group] *) {
   padding-inline: 3px !important;
 }
 
-/* Split-view pairs: Zen draws the pair as one tile (its container) with the two tabs inside.
- * The container is the tile here, sized and rounded like every other tile; the tabs inside
- * keep Zen's layout, with corners concentric to it (6px tile - 2px inner padding = 4px). */
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container {
+/* Split-view pairs: the container is the tile, with the same size and corners as other tiles.
+ * The tabs inside have 4px corners: 6px tile corner - 2px inner padding. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  tab-group[split-view-group]
+  > .tab-group-container {
   border-radius: 6px !important;
 }
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] .tabbrowser-tab > .tab-stack > .tab-background {
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  tab-group[split-view-group]
+  .tabbrowser-tab
+  > .tab-stack
+  > .tab-background {
   border-radius: 4px !important;
 }
-/* Expanded, Zen puts the pair side by side in one row, which made every row below jump up and
- * moved the second icon. Keep it stacked as in the collapsed strip, each tab a full row. */
-:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container {
+/* Overlay: keep the pair stacked, one full row for each tab, as in the collapsed sidebar.
+ * Zen puts the pair side by side, which moves the rows below. */
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"])
+  #navigator-toolbox
+  tab-group[split-view-group]
+  > .tab-group-container {
   flex-direction: column !important;
   align-items: stretch !important;
   margin-inline: var(--eoh-tab-inset) !important;
   padding: 0 !important;
 }
-:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container > .tabbrowser-tab {
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"])
+  #navigator-toolbox
+  tab-group[split-view-group]
+  > .tab-group-container
+  > .tabbrowser-tab {
   --tab-min-height: 36px !important;
   min-height: 40px !important;
 }
-/* Zen's divider between the pair is vertical (side by side); stacked, it runs across instead. */
-:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container > .tabbrowser-tab:not(:last-child)::after {
+/* Stacked pair: make Zen's vertical divider horizontal. */
+:root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"])
+  #navigator-toolbox
+  tab-group[split-view-group]
+  > .tab-group-container
+  > .tabbrowser-tab:not(:last-child)::after {
   width: auto !important;
   height: 1px !important;
   top: auto !important;
@@ -644,146 +893,181 @@
   right: 10px !important;
   transform: none !important;
 }
-:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]) #navigator-toolbox tab-group[split-view-group] > .tab-group-container {
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not(
+    [zen-compact-mode="true"]
+  )
+  #navigator-toolbox
+  tab-group[split-view-group]
+  > .tab-group-container {
   width: 42px !important;
   min-width: 0 !important;
   margin-inline: auto !important;
 }
 
-/* Gap above the essentials so the top tile is as far from the card's top edge as the tiles
- * are from its sides (6px + the sidebar padding). Applied collapsed and expanded alike, so
- * nothing moves vertically when the overlay opens. */
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox #zen-essentials {
+/* With mod.expand-on-hover.zen-layout, the expanded grid shows up to 4 essentials on a row.
+ * Collapsed, show 2 on a row, so the row count is the same for up to 2 essentials.
+ * 4 on a row do not fit. The tiles fill their grid cell, not the fixed 42px. */
+@media -moz-pref("mod.expand-on-hover.zen-layout") {
+  :root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"])
+    #navigator-toolbox
+    .zen-essentials-container:not([hidden]) {
+    grid-template-columns: repeat(auto-fit, minmax(22px, 1fr)) !important;
+    padding-inline: 4px !important; /* else the first tile touches the window edge */
+    & .tabbrowser-tab > .tab-stack > .tab-background {
+      width: auto !important;
+      margin-inline: 0 !important;
+    }
+  }
+}
+
+/* Gap above the essentials, the same as the gap at the card sides.
+ * Collapsed and expanded, so nothing moves when the overlay opens. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox
+  #zen-essentials {
   margin-top: calc(4px + var(--zen-toolbox-padding, 5px)) !important;
 }
 
-/* New Tab "+" always reachable, the way Firefox's vertical tabs work: while the tabs fit it sits
- * right after the last tab; once they overflow it stays pinned to the list's edge and the tabs
- * scroll behind it (Firefox swaps to a second, fixed button below the list; a sticky row gives the
- * same result without moving Zen's elements). Collapsed and expanded alike.
- * - "+" at the bottom (zen.view.show-newtab-button-top off): pinned to the bottom edge.
- * - "+" at the top (Zen's default: it's the list's first row and new tabs open at the top):
- *   pinned to the top edge, like Chrome's and Edge's vertical tabs.
- * Zen also lets an overflowing list scroll ~3 tabs past its end into empty space (padding on the
- * scroll box); the script trims it and marks the list [eoh-no-overscroll]. A sticky edge is
- * measured inside that padding, so where it's still there (script not loaded yet) the bottom
- * offset cancels it instead. The scroll margin keeps a tab scrolled into view (e.g. a new one)
- * from landing behind the pinned row. */
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox {
+/* New Tab button: always visible, like Firefox's vertical tabs. When the tabs fit, it follows
+ * the last tab. When they overflow, it sticks to the list edge and the tabs scroll behind it.
+ * Collapsed and expanded.
+ * - zen.view.show-newtab-button-top off: it sticks to the bottom edge.
+ * - zen.view.show-newtab-button-top on (Zen's default): it sticks to the top edge.
+ * Zen lets the list scroll about 3 tabs past its end. The script removes this padding and sets
+ * [eoh-no-overscroll]. Until then, the bottom offset cancels the padding.
+ * The scroll margin keeps a tab that scrolls into view from going under the New Tab button. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox {
   & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
     position: sticky !important;
     z-index: 2 !important;
-    /* Opaque, so tabs scrolling under it are hidden, but showing exactly what's behind it: a
-     * live copy of the window background (Zen's colour or gradient, a theme's images, animated
-     * ones too). The script sets its position and size inline so it lines up with the window
-     * (background-attachment: fixed can't: Zen transforms each space's container). */
+    /* Opaque live copy of the window background, so it hides the tabs under it.
+     * The script sets its position and size inline to align it with the window.
+     * background-attachment: fixed does not work, because Zen transforms each space container. */
     background-image: -moz-element(#zen-browser-background) !important;
     background-repeat: no-repeat !important;
-    /* The row spans the sidebar's full width, so its background covered the 1px edge lines
-     * drawn beside the tab list. Leave its outer pixel on each side unpainted. */
+    /* Leave 1px unpainted on each side, so the edge lines beside the tab list stay visible. */
     clip-path: inset(0 1px) !important;
-    /* Hover overlay: its card can't be copied (Gecko renders nothing for #zen-toolbar-background),
-     * so paint what Zen paints on it, the toolbar background (Zen sets it inline on the card; the
-     * script copies it to --eoh-card-bg and lines it up with the card). It's a colour or a
-     * gradient: whichever of these two declarations doesn't fit it drops out. Theme images
-     * (Firefox Themes mod) are painted on the card and the window background alike, so with
-     * those the window copy above is exact and stays. */
-    :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-ff-theme-has~="images"]) & {
-      background-color: var(--eoh-card-bg, var(--zen-main-browser-background-toolbar)) !important;
-      background-image: var(--eoh-card-bg, var(--zen-main-browser-background-toolbar)) !important;
+    /* Overlay: -moz-element cannot copy the card, so paint the toolbar background.
+     * The script copies it from the card to --eoh-card-bg. It is a color or a gradient,
+     * so one of the two declarations drops out. With Firefox Themes images, keep the window copy. */
+    :root[zen-eoh-expanded][zen-sidebar-expanded]:not(
+        [zen-ff-theme-has~="images"]
+      )
+      & {
+      background-color: var(
+        --eoh-card-bg,
+        var(--zen-main-browser-background-toolbar)
+      ) !important;
+      background-image: var(
+        --eoh-card-bg,
+        var(--zen-main-browser-background-toolbar)
+      ) !important;
     }
-    /* While a tab is dragged, let the row scroll with the list as Zen expects: Zen keeps the
-     * dragged tab under the pointer above everything and works out the drop position from the
-     * row's place at the list's end (hovering the row = "drop after the last tab"). Pinned, the
-     * row sat over other tabs, so drops landed in odd places. It pins again after the drop. */
+    /* During a tab drag, the row scrolls with the list. Zen finds the drop position from the
+     * row position at the list end. A sticky row covers other tabs and gives wrong drops. */
     #tabbrowser-tabs[movingtab] & {
       position: relative !important;
       z-index: auto !important;
     }
   }
   @media -moz-pref("zen.view.show-newtab-button-top") {
-    & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
+    &
+      .zen-workspace-normal-tabs-section
+      > #tabbrowser-arrowscrollbox-periphery {
       top: 0 !important;
     }
     & .zen-workspace-normal-tabs-section .tabbrowser-tab {
       scroll-margin-block-start: 44px !important;
     }
-    /* Zen's "scroll to current tab" pill (expanded sidebar) would cover the pinned "+". */
+    /* Move Zen's "scroll to current tab" pill below the New Tab button. */
     & .zen-workspace-scroll-to-tab[direction="up"] {
       top: calc(var(--zen-scroll-to-tab-top, 0px) + 8px + 40px) !important;
     }
   }
 }
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #navigator-toolbox {
- @media not -moz-pref("zen.view.show-newtab-button-top") {
-  /* (Zen's padding expression, inlined: its variables must resolve on the row itself.) */
-  & .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
-    bottom: calc(-1 * (var(--tab-min-height) * 3 + var(--tab-margin-block) * 4)) !important;
-  }
-  & .workspace-arrowscrollbox[eoh-no-overscroll] > .zen-workspace-normal-tabs-section > #tabbrowser-arrowscrollbox-periphery {
-    bottom: 0 !important;
-  }
-  & .zen-workspace-normal-tabs-section .tabbrowser-tab {
-    scroll-margin-block-end: 44px !important;
-  }
-  /* Zen's media card floats ~23px up over the bottom of the tab list (its toolbar box is shorter
-   * than the card), so end the overflowing list 30px higher: the pinned "+" and the tabs stay
-   * clear of it, and the list just gets shorter, so the script's shrink handling scrolls the
-   * tabs by the whole difference (a taller "+" row would cover the last tab instead). Only
-   * while a card is actually showing (the bar can be up with all its cards hidden), and only
-   * once the list overflows: until then the "+" sits right after the last tab, already clear.
-   * Not in the hover overlay (unless zen-layout): there the card sits beside the bottom button. */
-  :root:has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden]))[zen-sidebar-expanded="true"]:not([zen-eoh-expanded]) & {
-    & .workspace-arrowscrollbox[overflowing] {
-      margin-block-end: 30px !important;
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #navigator-toolbox {
+  @media not -moz-pref("zen.view.show-newtab-button-top") {
+    /* Copy of Zen's overscroll padding. Its variables must resolve on this row. */
+    &
+      .zen-workspace-normal-tabs-section
+      > #tabbrowser-arrowscrollbox-periphery {
+      bottom: calc(
+        -1 * (var(--tab-min-height) * 3 + var(--tab-margin-block) * 4)
+      ) !important;
     }
-  }
-  @media -moz-pref("mod.expand-on-hover.zen-layout") {
-    :root:has(#zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden]))[zen-eoh-expanded] & {
+    &
+      .workspace-arrowscrollbox[eoh-no-overscroll]
+      > .zen-workspace-normal-tabs-section
+      > #tabbrowser-arrowscrollbox-periphery {
+      bottom: 0 !important;
+    }
+    & .zen-workspace-normal-tabs-section .tabbrowser-tab {
+      scroll-margin-block-end: 44px !important;
+    }
+    /* Zen's media card covers about 23px of the tab list bottom. End an overflowing list 30px
+   * higher, so the New Tab button and the tabs stay clear. Only while a card shows.
+   * Not in the overlay, unless zen-layout is on: there the card is beside the bottom button. */
+    :root:has(
+        #zen-media-controls-toolbar:not([hidden]) .zen-media-card:not([hidden])
+      )[zen-sidebar-expanded="true"]:not([zen-eoh-expanded])
+      & {
       & .workspace-arrowscrollbox[overflowing] {
         margin-block-end: 30px !important;
       }
     }
+    @media -moz-pref("mod.expand-on-hover.zen-layout") {
+      :root:has(
+          #zen-media-controls-toolbar:not([hidden])
+            .zen-media-card:not([hidden])
+        )[zen-eoh-expanded]
+        & {
+        & .workspace-arrowscrollbox[overflowing] {
+          margin-block-end: 30px !important;
+        }
+      }
+    }
+    /* Move Zen's "scroll to current tab" pill above the New Tab button. */
+    & .zen-workspace-scroll-to-tab[direction="down"] {
+      bottom: calc(
+        var(--zen-scroll-to-tab-bottom, 0px) + 8px + 40px
+      ) !important;
+    }
   }
-  /* Zen's "scroll to current tab" pill (expanded sidebar) would cover the pinned "+": lift it. */
-  & .zen-workspace-scroll-to-tab[direction="down"] {
-    bottom: calc(var(--zen-scroll-to-tab-bottom, 0px) + 8px + 40px) !important;
-  }
- }
 }
 
-/* Zen bug: its media bar can stay up with every card in it hidden (cards start hidden and only
- * show if the media is still playing a second later; a paused or finished one can leave the bar
- * behind), which leaves an empty ~40px band under the tab list. Collapse the bar until a card
- * shows. */
-:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"]) #zen-media-controls-toolbar:not(:has(.zen-media-card:not([hidden]))) {
+/* Zen bug: the media bar can stay with all its cards hidden, which leaves an empty band
+ * under the tab list. Hide the bar until a card shows. */
+:root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+  #zen-media-controls-toolbar:not(:has(.zen-media-card:not([hidden]))) {
   display: none !important;
 }
 
-/* Zen bug: toasts ("Copied current URL!" etc.) live inside the web-content area, which is
- * stacked below the top toolbar, so toolbar buttons drew over them. Lift the content area
- * above the toolbar only while a toast is showing (nothing else overlaps there; in compact
- * mode the toolbar must otherwise stay on top of the page). */
+/* Zen bug: toasts are in the web content area, below the top toolbar, so toolbar buttons
+ * cover them. Put the content area above the toolbar only while a toast shows.
+ * In compact mode, the toolbar must otherwise stay above the page. */
 :root:has(#zen-toast-container > *) #zen-tabbox-wrapper {
   z-index: 2 !important;
 }
 
-/* Optional: no "press" shrink when clicking a tab (Zen scales tabs, their buttons and the New
- * Tab button down while pressed). Applies to the sidebar whether collapsed or hover-expanded;
- * only the pressed state is touched, so Zen's other tab animations still run. */
+/* Option: no "press" shrink on tabs, their buttons and the New Tab button.
+ * Applies to the collapsed sidebar and the overlay. Zen's other tab animations still run. */
 @media -moz-pref("mod.expand-on-hover.disable-click-animation") {
-  #navigator-toolbox :is(.tabbrowser-tab, .tabbrowser-tab .tab-content > *, #tabs-newtab-button):active,
+  #navigator-toolbox
+    :is(
+      .tabbrowser-tab,
+      .tabbrowser-tab .tab-content > *,
+      #tabs-newtab-button
+    ):active,
   #navigator-toolbox #tabs-newtab-button[open] {
     scale: none !important;
   }
 }
 
-/* Edge clicks on an essential in the overlay. The tiles start 2px in from the window edge and
- * have a 4px gap (--zen-space-4) between rows, and a press in either landed on nothing.
- * An invisible box reaching 8px further left and half the gap up and down counts as part of
- * the tile, so the column is clickable from the window edge with no dead lines between rows.
- * #tabbrowser-tabs clips sideways (Zen allows only --zen-toolbox-padding past it), which cut
- * the left part off, so let it reach those 8px. */
+/* Overlay essentials: an invisible box adds 8px on the left and half the row gap above and below
+ * each tile. The column is then clickable from the window edge, with no gaps between rows.
+ * #tabbrowser-tabs clips sideways, so let it overflow by 8px. */
 @media not -moz-pref("mod.expand-on-hover.zen-layout") {
   :root[zen-eoh-expanded][zen-sidebar-expanded]:not([zen-compact-mode="true"]) {
     & #navigator-toolbox .tabbrowser-tab[zen-essential]::before {
@@ -792,7 +1076,7 @@
       inset-block: calc(var(--zen-space-4, 4px) / -2) !important;
       inset-inline-start: -8px !important;
       inset-inline-end: 0 !important;
-      z-index: -1 !important; /* under the tile's contents (mute button etc.), with isolate below */
+      z-index: -1 !important; /* below the tile content, such as the mute button; needs the isolation below */
     }
 
     & #navigator-toolbox .tabbrowser-tab[zen-essential] {
@@ -805,17 +1089,17 @@
   }
 }
 
-/* Zen bug: with the top toolbar spanning the window (it starts above the sidebar), opening the
- * Library slides the toolbar right by (library width - sidebar width), which leaves its left
- * end (back/forward/reload) inside the see-through Library, drawn over its header. Start the
- * Library below the toolbar instead (pushing or floating), so the two never overlap. */
-:root:not([zen-compact-mode="true"]):has(#zen-appcontent-navbar-container #nav-bar) zen-library {
+/* Zen bug: when the top toolbar spans the window, the Library moves it right, over the Library
+ * header. Start the Library below the toolbar, so they do not overlap. */
+:root:not([zen-compact-mode="true"]):has(
+    #zen-appcontent-navbar-container #nav-bar
+  )
+  zen-library {
   top: var(--zen-toolbar-height, 0px) !important;
 }
 
-/* Option: Zen's Library floats over the page instead of sliding it aside. Zen moves the page
- * (and the toasts inside it) with inline transforms while the Library is open; cancel them, and
- * give the Library a solid background and an edge, since the page now lies under it. */
+/* Option: the Library floats over the page. Cancel Zen's inline transforms on the page and toasts.
+ * Give the Library a solid background and an edge line. */
 @media -moz-pref("mod.expand-on-hover.library-float") {
   #browser:has(> zen-library[open]) > #zen-appcontent-wrapper,
   #browser:has(> zen-library[open]) #zen-toast-container {
@@ -828,21 +1112,26 @@
   :root[zen-right-side="true"] zen-library[open] {
     box-shadow: inset 1px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
   }
-  /* Option: the floating Library opens from the right (sidebar on the left). The script copies
-   * Zen's open progress into --eoh-library-progress; slide by it from the right edge instead of
-   * Zen's slide from the left, mirror the Library's layout (as Zen does for a right sidebar),
-   * and keep the sidebar visible: Zen fades it out because the Library normally covers it. */
+  /* Option: the floating Library opens from the right, with the sidebar on the left.
+   * The script copies Zen's open progress to --eoh-library-progress. Slide by it from the right
+   * edge and mirror the Library layout. Keep the sidebar visible, because Zen fades it out. */
   @media -moz-pref("mod.expand-on-hover.library-right") {
     :root:not([zen-right-side="true"]) zen-library {
       left: auto !important;
       right: 0 !important;
-      transform: translateX(calc(100% * (1 - var(--eoh-library-progress, 0)))) !important;
+      transform: translateX(
+        calc(100% * (1 - var(--eoh-library-progress, 0)))
+      ) !important;
 
       & #zen-library-panel {
         flex-direction: row-reverse !important;
       }
       & #zen-library-side {
-        background: linear-gradient(to left, transparent, rgba(255, 255, 255, 0.08)) !important;
+        background: linear-gradient(
+          to left,
+          transparent,
+          rgba(255, 255, 255, 0.08)
+        ) !important;
         box-shadow: -9px 0 17px rgba(0, 0, 0, 0.04) !important;
       }
       & #zen-library-footer {
@@ -855,13 +1144,15 @@
     :root:not([zen-right-side="true"]) zen-library[open] {
       box-shadow: inset 1px 0 color-mix(in srgb, currentColor 15%, transparent) !important;
     }
-    :root:not([zen-right-side="true"]) #browser:has(> zen-library[open]) #navigator-toolbox {
+    :root:not([zen-right-side="true"])
+      #browser:has(> zen-library[open])
+      #navigator-toolbox {
       opacity: 1 !important;
       transform: none !important;
     }
   }
 
-  /* With the Firefox Themes mod: the theme's images too, lined up with the rest of the window. */
+  /* Firefox Themes mod: also show the theme images, aligned with the window. */
   :root[zen-ff-theme-has~="images"] zen-library[open] {
     background-color: var(--zft-frame, transparent) !important;
     background-image: var(--zft-images) !important;

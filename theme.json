@@ -1,15 +1,15 @@
 {
-  "id": "zen-expand-on-hover",
-  "name": "Expand on Hover",
-  "description": "Expands the collapsed vertical sidebar as an overlay while you hover it, like Firefox's \"Expand sidebar on hover\". Icons stay in place, web pages are never resized, and spaces, essentials, pinned tabs and folders are styled by Zen itself. Requires vertical tabs, a collapsed sidebar and compact mode off.",
-  "homepage": "https://github.com/Rishabh672003/zen-expand-on-hover",
-  "version": "1.10.9",
-  "style": { "chrome": "chrome.css" },
-  "preferences": "preferences.json",
-  "scripts": {
-    "expand-on-hover.uc.js": {
-      "include": ["chrome://browser/content/browser.xhtml"]
-    }
-  },
-  "readme": "README.md"
+	"id": "zen-expand-on-hover",
+	"name": "Expand on Hover",
+	"description": "Expands the collapsed vertical sidebar as an overlay while you hover it, like Firefox's \"Expand sidebar on hover\". Icons stay in place, web pages are never resized, and spaces, essentials, pinned tabs and folders are styled by Zen itself. Requires vertical tabs, a collapsed sidebar and compact mode off.",
+	"homepage": "https://github.com/Rishabh672003/zen-expand-on-hover",
+	"version": "1.10.9",
+	"style": { "chrome": "chrome.css" },
+	"preferences": "preferences.json",
+	"scripts": {
+		"expand-on-hover.uc.js": {
+			"include": ["chrome://browser/content/browser.xhtml"]
+		}
+	},
+	"readme": "README.md"
 }
