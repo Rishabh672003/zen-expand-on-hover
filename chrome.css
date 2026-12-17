@@ -903,6 +903,21 @@
   min-width: 0 !important;
   margin-inline: auto !important;
 }
+/* Zen bug (1.26b): Zen sets --tab-collapsed-background-width: none on split groups, and its
+ * margin-inline: auto then shrinks each tab background to the 3px container line.
+ * The line then sits on the icon. Fill the tab, so the line is at the tile edge as on other tabs. */
+:root:not([zen-eoh-disabled]):not([zen-sidebar-expanded="true"]):not(
+    [zen-compact-mode="true"]
+  )
+  #navigator-toolbox
+  tab-group[split-view-group]
+  > .tab-group-container
+  > .tabbrowser-tab
+  > .tab-stack
+  > .tab-background {
+  width: auto !important;
+  margin-inline: 0 !important;
+}
 
 /* With mod.expand-on-hover.zen-layout, the expanded grid shows up to 4 essentials on a row.
  * Collapsed, show 2 on a row, so the row count is the same for up to 2 essentials.

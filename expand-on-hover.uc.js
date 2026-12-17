@@ -365,7 +365,9 @@
 					continue;
 				}
 				const now = edge ? el.getBoundingClientRect().x : centerX(el);
-				const delta = anchor ? y - (centerY(el) - topY(anchor)) : x - now;
+				const delta = anchor
+					? y - (centerY(el) - topY(anchor))
+					: x - now + treeIndent(el);
 				shiftCache[key] = Math.round(appliedShift(key) + delta);
 			}
 			setVars(shiftVars(scrollLeft));
@@ -420,6 +422,15 @@
 					t.querySelector(".tab-icon-image") ||
 					t.querySelector(".tab-icon-stack"),
 			);
+	// zen-tab-tree indents child rows in the overlay (ztt-depth on the tab or on the split view).
+	// If the reference element is in such a row, its indent must stay: the correction ignores it.
+	const treeIndent = (el) => {
+		const row = el.closest("[ztt-depth]");
+		return row
+			? Number(row.getAttribute("ztt-depth")) *
+					(parseFloat(getComputedStyle(row).getPropertyValue("--ztt-indent")) || 0)
+			: 0;
+	};
 	const inSplit = (t) => !!t.closest("tab-group[split-view-group]");
 	const inFolder = (t) => !!t.closest("zen-folder") && !inSplit(t);
 	const ROWS = [
@@ -891,13 +902,135 @@
 		);
 	}
 
+	// Zen bug (1.26b): Zen opens the "Add New Container" panel below the full-height sidebar.
+	// There is no space below the window, so the panel opens 0px tall. Open it beside the sidebar.
+	function fixContainerPanelPosition() {
+		const panel = document.getElementById("containerCreation-panel");
+		if (!panel) {
+			return;
+		}
+		const open = panel.openPopup.bind(panel);
+		panel.openPopup = (anchor, position, ...rest) =>
+			open(
+				anchor,
+				anchor === toolbox
+					? root.getAttribute("zen-right-side") === "true"
+						? "start_before"
+						: "end_before"
+					: position,
+				...rest,
+			);
+	}
+
+	// Adaptive activation area for the submenus of a menu (Tanvir et al., "Improving cascading menu
+	// selections with adaptive activation areas", IJHCS 2011).
+	// Gecko opens a submenu after a delay and closes it when the pointer crosses another row on its way
+	// to the submenu. Here, a submenu opens with no delay. While the pointer stays in the triangle from
+	// its last point on the submenu row to the near edge of the submenu, the other rows do not get the hover,
+	// so the submenu stays open. A click on a row in the triangle still runs that row.
+	function addSubmenuSafeArea(popup) {
+		let apex = null;
+		const inArea = (e, sub) => {
+			const r = sub.getBoundingClientRect();
+			const edge = r.left >= apex.x ? r.left : r.right; // the submenu can open on either side
+			const t = (e.clientX - apex.x) / (edge - apex.x);
+			return (
+				t > 0 &&
+				t <= 1 &&
+				e.clientY >= apex.y + t * (r.top - apex.y) &&
+				e.clientY <= apex.y + t * (r.bottom - apex.y)
+			);
+		};
+		const onMove = guard((e) => {
+			const menu = e.target.closest?.("menu");
+			if (menu?.parentElement === popup) {
+				// On a submenu row or in its submenu.
+				// A mouseout gives the point after the pointer left the row: do not use it.
+				if (e.type !== "mouseout" && !menu.menupopup.contains(e.target)) {
+					apex = { x: e.clientX, y: e.clientY };
+					if (!menu.open && !menu.disabled) {
+						menu.openMenu(true);
+					}
+				}
+				return;
+			}
+			const open = [...popup.children].find(
+				(m) => m.localName === "menu" && m.open,
+			);
+			if (open && apex && inArea(e, open.menupopup)) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		});
+		for (const type of ["mouseover", "mousemove", "mouseout"]) {
+			popup.addEventListener(type, onMove, true);
+		}
+		popup.addEventListener("popuphidden", (e) => {
+			if (e.target === popup) {
+				apex = null;
+			}
+		});
+	}
+
 	// A long press (500ms) or right-click on the New Tab button opens Zen's "create" menu.
 	// A click still opens a tab.
+	// With containers on, Firefox also opens its own container menu on a long press, with the same 500ms delay.
+	// The mod cancels that menu and shows the containers as a submenu of the "create" menu instead.
 	function addNewTabCreateMenu() {
 		const popup = document.getElementById("zenCreateNewPopup");
 		if (!popup) {
 			return;
 		}
+		const containers = document.createXULElement("menu");
+		containers.id = "eoh-new-container-tab";
+		// An icon and no access key, like Zen's other items, so the labels line up.
+		containers.className = "menu-iconic";
+		containers.setAttribute(
+			"image",
+			"chrome://browser/skin/zen-icons/container-tab.svg",
+		);
+		document.l10n.setAttributes(containers, "all-tabs-menu-new-user-context");
+		const containerList = document.createXULElement("menupopup");
+		containerList.addEventListener(
+			"popupshowing",
+			guard((e) =>
+				createUserContextMenu(e, {
+					showDefaultTab: true,
+					containerSource: "new_tab_button",
+				}),
+			),
+		);
+		containers.append(containerList);
+		// Above Zen's last item, "New Tab".
+		popup.lastElementChild.before(containers);
+		addSubmenuSafeArea(popup);
+		popup.addEventListener(
+			"popupshowing",
+			guard((e) => {
+				if (e.target === popup) {
+					containers.hidden =
+						!Services.prefs.getBoolPref("privacy.userContext.enabled") ||
+						PrivateBrowsingUtils.isWindowPrivate(window);
+				}
+			}),
+		);
+		toolbox.addEventListener(
+			"popupshowing",
+			guard((e) => {
+				if (
+					e.target.classList.contains("new-tab-popup") &&
+					e.target.parentElement?.id === "tabs-newtab-button" &&
+					// This pref makes a plain click open the container menu: keep it.
+					!Services.prefs.getBoolPref(
+						"privacy.userContext.newTabContainerOnLeftClick.enabled",
+						false,
+					)
+				) {
+					e.preventDefault();
+				}
+			}),
+			true,
+		);
 		const newTabButton = (e) => e.target.closest?.("#tabs-newtab-button");
 		let timer = 0;
 		const cancel = () => window.clearTimeout(timer);
@@ -1098,6 +1231,7 @@
 			});
 		}
 		addNewTabCreateMenu();
+		fixContainerPanelPosition();
 		// The New Tab row moves when tabs change or another space shows.
 		for (const type of ["TabSelect", "TabOpen", "TabClose", "TabMove"]) {
 			gBrowser.tabContainer.addEventListener(

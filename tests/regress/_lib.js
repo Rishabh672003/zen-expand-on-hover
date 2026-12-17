@@ -19,7 +19,7 @@ if (!w.__zenExpandOnHover) {
 }
 const sys = Services.scriptSecurityManager.getSystemPrincipal();
 const T = w.T = {
-  w, d, g, sleep, results: {},
+  w, d, g, sleep, MOD, results: {},
   rect: e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; },
   // Record a check. The runner fails the test if any check is false.
   check(name, ok, detail) { T.results[name] = (ok ? "PASS" : "FAIL") + (detail === undefined ? "" : " " + JSON.stringify(detail)); return ok; },

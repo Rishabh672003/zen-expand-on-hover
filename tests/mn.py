@@ -3,6 +3,7 @@ Usage: python3 mn.py <port> <script.js> [out_prefix]
 Script lines starting with directives split it into JS steps:
   //@shot NAME   save a window screenshot to <prefix>-NAME.png
   //@move X Y    real pointer move (updates :hover) via WebDriver actions
+  //@keys TEXT   real key presses to the focused element ("\n" presses Enter)
 Each JS step runs as an async function body; its return value is printed.
 """
 import base64, json, socket, sys
@@ -99,6 +100,13 @@ for line in script.splitlines():
         m.cmd("WebDriver:PerformActions", {"actions": [{"type": "wheel", "id": "wheel", "actions": [
               {"type": "scroll", "x": x, "y": y, "deltaX": 0, "deltaY": dy, "origin": "viewport", "duration": 0}]}]})
         print("[wheel]", x, y, dy)
+    elif line.startswith("//@keys "):
+        # //@keys TEXT  real key presses to the focused element; "\n" in TEXT presses Enter
+        run()
+        text = line[8:].rstrip("\n").replace("\\n", "")
+        acts = [a for ch in text for a in ({"type": "keyDown", "value": ch}, {"type": "keyUp", "value": ch})]
+        m.cmd("WebDriver:PerformActions", {"actions": [{"type": "key", "id": "kbd", "actions": acts}]})
+        print("[keys]", line[8:].strip())
     elif line.strip() in ("//@content", "//@chrome"):
         # switch where the next steps run: the selected tab's page or the browser window
         run()

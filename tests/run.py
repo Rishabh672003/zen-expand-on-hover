@@ -3,6 +3,7 @@
   python3 tests/run.py                  # all tests, throwaway profile
   python3 tests/run.py edges media      # only these (file names without .js)
   python3 tests/run.py --real           # on a copy of your real Zen profile (your tabs, folders, theme)
+  python3 tests/run.py --regress DIR    # run the tests in DIR, e.g. ../zen-tab-tree/tests
   python3 tests/run.py --mod DIR        # test another copy of the mod, e.g. an old commit:
       git worktree add /tmp/eoh-old HEAD~1 && python3 tests/run.py --mod /tmp/eoh-old
 
@@ -28,11 +29,13 @@ ap.add_argument("tests", nargs="*")
 ap.add_argument("--real", action="store_true")
 ap.add_argument("--mod", default=os.path.dirname(HERE))
 ap.add_argument("--out", default="/tmp/eoh-tests")
+# The folder of the test files, e.g. the tests of zen-tab-tree. _lib.js always comes from this folder.
+ap.add_argument("--regress", default=os.path.join(HERE, "regress"))
 a = ap.parse_args()
 mod = os.path.abspath(a.mod) + "/"
 os.makedirs(a.out, exist_ok=True)
 lib = open(os.path.join(HERE, "regress/_lib.js")).read().replace("__MOD__", mod)
-names = a.tests or sorted(os.path.basename(f)[:-3] for f in glob.glob(os.path.join(HERE, "regress/[!_]*.js")))
+names = a.tests or sorted(os.path.basename(f)[:-3] for f in glob.glob(os.path.join(a.regress, "[!_]*.js")))
 
 
 def make_profile(tmp):
@@ -66,7 +69,7 @@ def wait_port(proc, secs=40):
 
 
 def run_test(name):
-    src = open(os.path.join(HERE, "regress", name + ".js")).read()
+    src = open(os.path.join(a.regress, name + ".js")).read()
     final = 'return Services.wm.getMostRecentWindow("navigator:browser").T.results;'
     with tempfile.TemporaryDirectory(prefix="eoh-") as tmp:
         script = os.path.join(tmp, "t.js")
