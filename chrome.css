@@ -786,6 +786,37 @@
   > .tab-background {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent) !important;
 }
+/* Zen 1.27 draws a ring in the favicon colour around a selected essential. The edge above sits just
+ * outside that ring and makes a double border. Keep Zen's own shadow there. */
+@media -moz-pref("zen.theme.essentials-favicon-bg") {
+  :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+    #navigator-toolbox
+    .tabbrowser-tab[zen-essential]:is([visuallyselected], [multiselected="true"]):not(
+      tab-group[split-view-group] *
+    )
+    > .tab-stack
+    > .tab-background {
+    box-shadow: var(--zen-essential-tab-selected-shadow) !important;
+  }
+  /* The ring is the space between the tile edge and Zen's inner fill (::before, 2px in). The 6px tile
+   * corner minus 2px gives the fill a 4px corner. The favicon glow (::after) is 40px (the bleed) out
+   * from the tile and masked to the ring. Its corner is 40px + 6px, so the inner edge of the ring is
+   * also 4px. With the 6px of the rule above, that edge had square corners. */
+  :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
+    #navigator-toolbox
+    .tabbrowser-tab[zen-essential]:is([visuallyselected], [multiselected="true"]):not(
+      tab-group[split-view-group] *
+    )
+    > .tab-stack
+    > .tab-background {
+    &::before {
+      border-radius: 4px !important;
+    }
+    &::after {
+      border-radius: calc(var(--zen-essential-backdrop-bleed, 40px) + 6px) !important;
+    }
+  }
+}
 :root:not([zen-eoh-disabled]):not([zen-compact-mode="true"])
   #navigator-toolbox
   .tabbrowser-tab[zen-essential]:not(
